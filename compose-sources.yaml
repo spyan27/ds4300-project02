@@ -1,0 +1,33 @@
+# Source systems overlay: loads the three project datasets into the systems a
+# real deployment would read from (see docs/source-systems.md):
+#   - listings.csv            -> Amazon RDS for PostgreSQL `airbnb-db`, table `listings`
+#   - neighbourhoods.geojson  -> Amazon DocumentDB `airbnb-geo`, collection `neighbourhoods`
+#   - census workbook (.xlsm) -> S3 bucket `census-source`
+# then records baseline counts in docs/source-baseline.json.
+#
+# Always pass both files:
+#   docker compose -f docker-compose.yaml -f compose-sources.yaml up -d --build
+#   docker compose -f docker-compose.yaml -f compose-sources.yaml logs -f loadgen
+#
+# The floci service is not touched here, so a running emulator keeps going.
+services:
+  # Runs once and exits. Safe to rerun: existing sources are left alone.
+  # RELOAD=1 empties each source and loads it again.
+  loadgen:
+    build: loadgen/
+    init: true
+    networks:
+      lakehouse_net:
+    depends_on:
+      floci:
+        condition: service_healthy
+    volumes:
+      - ./data:/data:ro
+      - ./docs:/out                        # writes docs/source-baseline.json
+    environment:
+      - AWS_ACCESS_KEY_ID=000000000000
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_REGION=us-east-1
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://floci:4566
+      - RELOAD=${RELOAD:-0}

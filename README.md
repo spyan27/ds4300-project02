@@ -5,6 +5,7 @@ All AWS services (S3, Glue Data Catalog, Athena) are emulated locally by
 [Floci](https://floci.io). Spark and Iceberg do the compute.
 
 - [docs/source-profile.md](docs/source-profile.md): Phase 0 source profiling (layouts, data-quality rules)
+- [docs/source-systems.md](docs/source-systems.md): where each dataset is loaded, why, and its baseline counts
 - [floci-lakehouse-config-reference.md](floci-lakehouse-config-reference.md): the platform spec this setup is copied from
 
 ## Prerequisites
@@ -61,6 +62,27 @@ empty. To keep the test tables for inspection, set `KEEP_SMOKE=1`:
 `KEEP_SMOKE=1 docker compose run --rm smoke-test`.
 Scripts: [tests/smoke/](tests/smoke/).
 
+## Source systems
+
+```bash
+docker compose -f docker-compose.yaml -f compose-sources.yaml up -d --build
+docker compose -f docker-compose.yaml -f compose-sources.yaml logs -f loadgen
+```
+
+The [compose-sources.yaml](compose-sources.yaml) overlay adds `loadgen`, a one-shot container. It creates
+the source systems through the AWS API, loads `data/` into them, and counts each one:
+
+| Dataset | Source system | Baseline |
+|---|---|---|
+| `listings.csv` | RDS PostgreSQL `airbnb-db`, table `listings` | 4,368 rows |
+| `neighbourhoods.geojson` | DocumentDB `airbnb-geo`, collection `neighbourhoods` | 26 documents |
+| census workbook (`.xlsm`) | S3 bucket `census-source` | 1 object, 23 sheets, 9,031 non-empty cells |
+
+The log ends with `done: all source counts match the files`. If any count
+differs from the files, the container exits non-zero. Counts are written to
+[docs/source-baseline.json](docs/source-baseline.json). The loader is safe to rerun; `RELOAD=1` reloads every source.
+Reasons for each system: [docs/source-systems.md](docs/source-systems.md).
+
 ## Everyday commands
 
 ```bash
@@ -108,12 +130,14 @@ and returns a pandas DataFrame.
 
 ```
 docker-compose.yaml        floci + spark-iceberg (+ smoke-test profile)
+compose-sources.yaml       overlay: loadgen (source systems + baseline counts)
+loadgen/                   source loader: RDS Postgres, DocumentDB, S3
 .env.example               host-side AWS env vars (only if you install the AWS CLI on the host)
 init/                      idempotent bootstrap: buckets + Glue databases
 spark/                     Spark image: Dockerfile, catalog config, Jupyter launcher
 tests/smoke/               Phase 1 platform smoke test
 dbt/seeds/                 census sheet config + neighbourhood crosswalk (Phase 0)
-docs/                      source profiling notes
+docs/                      source profile, source systems, baseline counts
 data/                      raw source files (gitignored)
 notebooks/                 Jupyter notebooks (mounted into spark-iceberg)
 ```

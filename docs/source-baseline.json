@@ -1,0 +1,42 @@
+{
+  "measured_at": "2026-12-10T23:34:38Z",
+  "datasets": [
+    {
+      "dataset": "listings",
+      "file": "listings.csv",
+      "source_system": "Amazon RDS for PostgreSQL",
+      "location": "rds:airbnb-db/airbnb/public.listings",
+      "counts": {
+        "rows": 4368,
+        "distinct_ids": 4368,
+        "max_id": 1777541222885470638
+      },
+      "matches_file": true
+    },
+    {
+      "dataset": "neighbourhoods",
+      "file": "neighbourhoods.geojson",
+      "source_system": "Amazon DocumentDB",
+      "location": "docdb:airbnb-geo/airbnb.neighbourhoods",
+      "counts": {
+        "documents": 26,
+        "distinct_names": 26
+      },
+      "matches_file": true
+    },
+    {
+      "dataset": "census",
+      "file": "2015-2019_neighborhood_tables_2021.12.21.xlsm",
+      "source_system": "Amazon S3",
+      "location": "s3://census-source/bpda/neighborhood-demographics/acs-2015-2019/2015-2019_neighborhood_tables_2021.12.21.xlsm",
+      "counts": {
+        "objects": 1,
+        "bytes": 158232,
+        "sha256": "2ea7ee41d26caebe34d1822fdc7637767541c2cb06556dc904b98893426deb38",
+        "sheets": 23,
+        "non_empty_cells": 9031
+      },
+      "matches_file": true
+    }
+  ]
+}
