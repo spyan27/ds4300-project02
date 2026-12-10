@@ -1,0 +1,4 @@
+pyspark==3.5.2
+jupyterlab==4.2.5
+pyiceberg[pyarrow,duckdb,pandas,rest-sigv4]==0.12.0
+boto3==1.35.36

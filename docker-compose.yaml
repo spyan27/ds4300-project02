@@ -1,0 +1,45 @@
+services:
+  floci:
+    image: floci/floci:nightly-11152026   # pinned; see rule 1
+    container_name: floci
+    networks:
+      lakehouse_net:
+    ports:
+      - 4566:4566   # all AWS APIs. Do NOT map 4500: the console sidecar takes it.
+    environment:
+      - FLOCI_STORAGE_MODE=hybrid         # keeps state across restarts; `memory` = clean slate
+      - FLOCI_SERVICES_UI_ENABLED=true
+      - FLOCI_DEFAULT_ACCOUNT_ID=000000000000
+      - AWS_DEFAULT_REGION=us-east-1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # Athena + console sidecars
+    # No healthcheck override: the image ships its own. It has no curl,
+    # so a curl-based healthcheck can never pass.
+
+  spark-iceberg:
+    container_name: spark-iceberg
+    build: spark/
+    networks:
+      lakehouse_net:
+    depends_on:
+      floci:
+        condition: service_healthy
+    volumes:
+      - ./notebooks:/home/iceberg/notebooks
+      - ./data:/home/iceberg/data
+      - ./init:/opt/init:ro
+    # Bootstrap runs here because the Floci image has no AWS CLI.
+    command: ["sh", "-c", "/opt/init/01-bootstrap-lake.sh && exec /bin/notebook"]
+    environment:
+      - AWS_ACCESS_KEY_ID=000000000000    # 12 digits = account id
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_REGION=us-east-1
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://floci:4566
+      - AWS_PAGER=                        # image has no `less`; CLI fails without this
+    ports:
+      - 8888:8888    # Jupyter
+      - 4040:4040    # Spark driver UI
+
+networks:
+  lakehouse_net:
