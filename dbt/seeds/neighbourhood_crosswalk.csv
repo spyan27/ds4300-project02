@@ -1,0 +1,27 @@
+airbnb_neighbourhood,census_neighborhood,match_type,confidence,note
+Allston,Allston,exact,high,
+Back Bay,Back Bay,exact,high,
+Bay Village,South End,merged,medium,BPDA ACS tables combine South End and Bay Village as South End
+Beacon Hill,Beacon Hill,exact,high,
+Brighton,Brighton,exact,high,
+Charlestown,Charlestown,exact,high,
+Chinatown,Downtown,merged,medium,"BPDA ACS tables combine Chinatown, Leather District and Downtown as Downtown"
+Dorchester,Dorchester,exact,high,
+Downtown,Downtown,exact,high,
+East Boston,East Boston,exact,high,
+Fenway,Fenway,exact,high,
+Harbor Islands,,unmapped,high,No listings and no census row; excluded from marts
+Hyde Park,Hyde Park,exact,high,
+Jamaica Plain,Jamaica Plain,exact,high,
+Leather District,Downtown,merged,medium,"BPDA ACS tables combine Chinatown, Leather District and Downtown as Downtown"
+Longwood Medical Area,Longwood,renamed,high,
+Mattapan,Mattapan,exact,high,
+Mission Hill,Mission Hill,exact,high,
+North End,North End,exact,high,
+Roslindale,Roslindale,exact,high,
+Roxbury,Roxbury,exact,high,
+South Boston,South Boston,exact,high,
+South Boston Waterfront,South Boston Waterfront,exact,high,
+South End,South End,exact,high,
+West End,West End,exact,high,
+West Roxbury,West Roxbury,exact,high,

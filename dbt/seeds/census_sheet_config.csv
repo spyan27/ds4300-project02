@@ -1,0 +1,5 @@
+sheet,block,topic,header_row_top,header_row_bottom,first_data_row,last_data_row,name_col,first_value_col,last_value_col,acs_vintage,table_id,exclude_value_cols,universe,table_name,note
+Age,1,age,3,3,4,28,1,2,15,2015-2019,B01001,,Total Population,Sex by Age,
+Geographic Mobility,1,geographic_mobility,3,3,4,28,1,2,12,2015-2019,B07003,,Population 1 year and over in the United States,Geographical Mobility in the Past Year by Sex for Current Residence in the United States,
+Household Income,1,household_income,3,3,4,28,1,2,19,2015-2019,B19001,,Households,Household Income in the Past 12 Months,Use Census income buckets for Median Calculator buckets
+Vacancy Rates,1,vacancy_rates,3,3,4,28,1,2,16,2015-2019,B25004,,Vacant housing units,Vacancy Status,"Other Vacant units include units held vacant for a variety of reasons, including renovation, foreclosure, and legal proceedings, or units that are devoted to a special use such as corporate housing or short-term rental."

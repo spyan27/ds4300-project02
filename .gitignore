@@ -1,0 +1,5 @@
+# Raw source files (see docs/source-profile.md for provenance)
+data/*.csv
+data/*.geojson
+data/*.xlsm
+.env
