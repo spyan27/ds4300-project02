@@ -3,3 +3,7 @@ data/*.csv
 data/*.geojson
 data/*.xlsm
 .env
+
+# Jupyter
+notebooks/.ipynb_checkpoints/
+.ipynb_checkpoints/
