@@ -23,9 +23,13 @@ ensure_database() {   # $1 = name, $2 = description
 
 ensure_bucket warehouse
 ensure_bucket athena-results
-# For ELT, create one database per layer, e.g.:
-# ensure_database raw     "Raw landed data"
-# ensure_database staging "Cleaned / typed models"
-# ensure_database marts   "Business-facing models"
+ensure_bucket landing
+# One Glue database per ELT layer, each with LocationUri s3://warehouse/<name>.
+# staging and marts are pre-created on purpose: dbt-spark issues
+# `create schema if not exists` with no LOCATION, and Floci's Glue rejects
+# CREATE TABLE in a database without one (rule 8). Pre-created => dbt's DDL is a no-op.
+ensure_database raw     "Raw landed data"
+ensure_database staging "Typed / cleaned models"
+ensure_database marts   "Business-facing models"
 
 echo "[bootstrap] done"

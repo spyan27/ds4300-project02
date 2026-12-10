@@ -1,7 +1,9 @@
 services:
   floci:
     image: floci/floci:nightly-11152026   # pinned; see rule 1
-    container_name: floci
+    # Deviation from the reference: no `container_name`. The names `floci` /
+    # `spark-iceberg` are taken machine-wide by another project (intro-de-floci).
+    # Other containers still reach this one as `floci` (the service name is the DNS name).
     networks:
       lakehouse_net:
     ports:
@@ -17,7 +19,6 @@ services:
     # so a curl-based healthcheck can never pass.
 
   spark-iceberg:
-    container_name: spark-iceberg
     build: spark/
     networks:
       lakehouse_net:
@@ -40,6 +41,32 @@ services:
     ports:
       - 8888:8888    # Jupyter
       - 4040:4040    # Spark driver UI
+
+  # ---- Addition to the reference: Phase 1 platform gate ----
+  # Not started by `up` (profile). Run with:  docker compose run --rm smoke-test
+  # Exit code 0 = platform OK. Set KEEP_SMOKE=1 to leave the test tables behind.
+  smoke-test:
+    build: spark/                         # same image as spark-iceberg (cached layers)
+    profiles: ["test"]
+    networks:
+      lakehouse_net:
+    depends_on:
+      floci:
+        condition: service_healthy
+    volumes:
+      - ./init:/opt/init:ro
+      - ./tests:/opt/tests:ro
+    # Re-running the bootstrap here doubles as the idempotency check.
+    command: ["sh", "-c", "/opt/init/01-bootstrap-lake.sh && sh /opt/tests/smoke/run.sh"]
+    environment:
+      - AWS_ACCESS_KEY_ID=000000000000
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_REGION=us-east-1
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://floci:4566
+      - AWS_PAGER=
+      - KEEP_SMOKE=${KEEP_SMOKE:-0}
+      - ATHENA_TIMEOUT_S=${ATHENA_TIMEOUT_S:-180}
 
 networks:
   lakehouse_net:
