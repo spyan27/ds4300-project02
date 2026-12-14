@@ -6,9 +6,9 @@ Sources: [../silver-layer.md](../silver-layer.md), [../silver-summary.json](../s
 ## What was built
 
 - PySpark job `jobs/clean/` (`run_all.py` plus one module per dataset), run as the one-shot `transform`
-  service (Spark image, `transform` profile):
+  service (Spark image; runs in `docker compose up` after `extract`, or on its own with):
   ```bash
-  docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm transform
+  docker compose run --rm --no-deps transform
   # log ends with "done: 8 silver table(s) written, 72 check(s) passed, 0 failed"
   ```
 - Reads the latest complete bronze folder per dataset (SHA-256 checked against `_manifest.json`).
@@ -103,6 +103,9 @@ crosswalk targets and vice versa; Harbor Islands has a polygon only.
 ## Evidence
 
 - Log: `done: 8 silver table(s) written, 72 check(s) passed, 0 failed` (run `d3969ed2`).
+- [notebooks/step4_checks.ipynb](../../notebooks/step4_checks.ipynb): 63 independent checks (one section per
+  spec item, Spark SQL + PyIceberg + Athena), all PASS. Its tables (bronze → silver counts, child-table
+  reconciliation, duplicate groups, census reconciliation, Iceberg snapshots) are ready for slides.
 - `docs/silver-summary.json`: bronze inputs (load date, run id, SHA-256), table counts, every check.
 - Athena: `SELECT count(*)` on `staging.listings` / `neighbourhoods` / `neighbourhood_points` /
   `census_measures` / `census_cells` → 4,368 / 26 / 32,295 / 1,450 / 9,086.
@@ -132,8 +135,8 @@ crosswalk targets and vice versa; Harbor Islands has a polygon only.
 
 ## Issues and open questions
 
-- `transform` runs with `run --rm` under its profile, not as part of `docker compose up`. Step 6 still needs
-  to chain loadgen → extract → transform (`depends_on: service_completed_successfully`).
+- Resolved in Step 6: `transform` now runs as part of `docker compose up`, chained
+  loadgen → extract → transform with `depends_on: service_completed_successfully` (see step-6-validation.md).
 - Neighbourhood polygon areas (126.69 km² total) are taken as published by Inside Airbnb and may include
   some water. Fine for relative density in Q2, but mention it.
 - The crosswalk merges (Chinatown/Leather District → Downtown, Bay Village → South End) are still unconfirmed

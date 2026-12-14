@@ -1,16 +1,16 @@
 # Step 2: Source systems — report notes
 
 Sources: [../source-systems.md](../source-systems.md), [../source-baseline.json](../source-baseline.json),
-[../../loadgen/load_sources.py](../../loadgen/load_sources.py), [../../compose-sources.yaml](../../compose-sources.yaml).
+[../../loadgen/load_sources.py](../../loadgen/load_sources.py), [../../docker-compose.yaml](../../docker-compose.yaml).
 
 ## What was built
 
-- `loadgen` one-shot container (compose overlay `compose-sources.yaml`). Through the AWS API it creates
+- `loadgen` one-shot container (service in `docker-compose.yaml`; originally a `compose-sources.yaml` overlay, merged in Step 6). Through the AWS API it creates
   each source system, loads `data/` into it, counts it, and writes `docs/source-baseline.json`.
 - Run:
   ```bash
-  docker compose -f docker-compose.yaml -f compose-sources.yaml up -d --build
-  docker compose -f docker-compose.yaml -f compose-sources.yaml logs -f loadgen
+  docker compose up -d --build
+  docker compose logs loadgen
   # ends with "done: all source counts match the files"
   ```
 - Read-only `etluser` login on both databases for the extract jobs (writes are refused).
@@ -85,7 +85,7 @@ Sources: [../source-systems.md](../source-systems.md), [../source-baseline.json]
 - After a Docker restart, Floci restarts the RDS sidecar but not the DocumentDB one, and may report a stale IP.
   Workaround in README troubleshooting (`docker start floci-aws-docdb-airbnb-geo`, re-attach at the reported IP).
 - `docker compose down -v` wipes Floci state; the loader must run again afterwards.
-- Sources currently come up only with the overlay file, not plain `docker compose up`.
-  Step 6 requires the whole pipeline in `docker compose up` — to fix later.
+- Resolved in Step 6: the overlay file was merged into `docker-compose.yaml`, so plain
+  `docker compose up` creates and loads the sources (see step-6-validation.md).
 - `data/` is gitignored. Need a plan for graders to get the files (download script or link) — see
   "Additional requirements" in the spec.

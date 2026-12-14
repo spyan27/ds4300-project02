@@ -4,10 +4,11 @@
 its source system into S3, with no transformation:
 
 ```bash
-docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm extract
+docker compose run --rm --no-deps extract
 ```
 
-It runs in the `extract` service (the loadgen image, `extract` profile). It uses the read-only
+It runs in the `extract` service (the loadgen image). `docker compose up` runs it after
+`loadgen` succeeds; the command above reruns it on its own. It uses the read-only
 `etluser` login on both databases, and finds endpoints through the AWS API.
 The log ends with `done: 3 dataset(s) landed ... all counts match Step 2`. Any
 count mismatch makes the job exit non-zero.
@@ -103,5 +104,5 @@ without one is a load that failed or is still running.
 | `DATASETS` | `listings,neighbourhoods,census` | load a subset, e.g. `DATASETS=census` |
 
 ```bash
-LOAD_DATE=2026-12-13 DATASETS=listings docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm extract
+LOAD_DATE=2026-12-13 DATASETS=listings docker compose run --rm --no-deps extract
 ```

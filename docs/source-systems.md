@@ -7,8 +7,8 @@ The loader is [loadgen/load_sources.py](../loadgen/load_sources.py), and the
 machine-readable baseline is [source-baseline.json](source-baseline.json).
 
 ```bash
-docker compose -f docker-compose.yaml -f compose-sources.yaml up -d --build
-docker compose -f docker-compose.yaml -f compose-sources.yaml logs -f loadgen   # ends with "done: all source counts match the files"
+docker compose up -d --build    # loadgen runs after the bootstrap, before extract
+docker compose logs loadgen      # ends with "done: all source counts match the files"
 ```
 
 | Dataset | Role | Source system | Location |
@@ -113,7 +113,7 @@ the 26 documents with `pymongo`, or the MongoDB Spark connector jar can be added
 
 - The loader is idempotent: an existing instance, cluster, bucket, table or object
   is left alone, and the counts are measured again on every run.
-- `RELOAD=1 docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm loadgen`
+- `RELOAD=1 docker compose run --rm --no-deps loadgen`
   empties each source and loads it again.
 - RDS and DocumentDB run as sidecar containers that Floci starts. `docker compose down -v`
   wipes Floci's state; run the loader again afterwards.

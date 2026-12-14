@@ -4,7 +4,7 @@ The `transform` job reads the bronze files in `s3://landing/raw/`, cleans them, 
 Iceberg tables to the Glue database `staging` (`s3://warehouse/staging/`).
 
 ```bash
-docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm transform
+docker compose run --rm --no-deps transform
 # log ends with "done: 8 silver table(s) written, 72 check(s) passed, 0 failed"
 ```
 
@@ -153,6 +153,9 @@ Why flag rather than remove, given the business questions:
   already excludes. Step 5 can drop `is_duplicate_copy` rows and report Q1 with and without possible duplicates.
 
 ## Checks
+
+To check the output independently, run [notebooks/step4_checks.ipynb](../notebooks/step4_checks.ipynb)
+in JupyterLab (Run All). It has 63 PASS/FAIL checks, one section per spec item, and raises an error if any fail.
 
 All 124 results are in `staging.dq_clean_checks` and `silver-summary.json`. The run fails when:
 row counts differ from the bronze manifest; any cast fails; an ID or key is NULL or duplicated; a room

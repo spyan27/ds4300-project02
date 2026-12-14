@@ -5,9 +5,9 @@ Sources: [../bronze-layer.md](../bronze-layer.md), [../bronze-manifests/](../bro
 
 ## What was built
 
-- `loadgen/extract_load.py` (Python), run as the `extract` service (same image as `loadgen`, `extract` profile):
+- `loadgen/extract_load.py` (Python), run as the `extract` service (same image as `loadgen`; runs in `docker compose up` after `loadgen`, or on its own with):
   ```bash
-  docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm extract
+  docker compose run --rm --no-deps extract
   # log ends with "done: 3 dataset(s) landed ... all counts match Step 2"
   ```
 - Uses the read-only `etluser` on both databases; endpoints from the AWS API.
@@ -111,5 +111,5 @@ File sizes and extract times (run `259eb4a9`):
 
 - Census lands as `.xlsm`, which Spark can't read natively. Justified as "no transformation", but expect the
   question; Step 4 needs an `openpyxl` parse (`data_only=True, keep_vba=False`) before Spark.
-- `extract` runs only with the overlay + `run`, not plain `docker compose up` — Step 6 requirement still open.
+- Resolved in Step 6: `extract` now runs as part of `docker compose up`, after `loadgen` exits 0 (see step-6-validation.md).
 - Same DocumentDB-after-restart issue as Step 2 can block the extract.

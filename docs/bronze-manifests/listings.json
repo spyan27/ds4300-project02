@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "dataset": "listings",
   "layer": "bronze",
-  "run_id": "259eb4a9-12f7-47a8-80c1-a9fa6574df6c",
+  "run_id": "7dc04c39-a482-4079-8e42-c39e9894b0de",
   "load_date": "2026-12-14",
   "location": "s3://landing/raw/listings/2026-12-14/",
   "source": {
@@ -13,9 +13,9 @@
     "query": "SELECT * FROM listings ORDER BY id",
     "method": "COPY ... TO STDOUT WITH (FORMAT csv, HEADER true) in a read-only REPEATABLE READ transaction"
   },
-  "extract_started_at": "2026-12-14T02:31:11.051890Z",
-  "extract_finished_at": "2026-12-14T02:31:11.077473Z",
-  "loaded_at": "2026-12-14T02:31:11.127009Z",
+  "extract_started_at": "2026-12-14T03:07:26.327630Z",
+  "extract_finished_at": "2026-12-14T03:07:26.468762Z",
+  "loaded_at": "2026-12-14T03:07:26.785624Z",
   "format": "csv",
   "transformation": "none",
   "files": [
@@ -46,14 +46,14 @@
       "distinct_ids": 4368,
       "max_id": 1777541222885470638
     },
-    "baseline_measured_at": "2026-12-14T02:30:53Z"
+    "baseline_measured_at": "2026-12-14T03:07:22Z"
   },
   "checks": {
     "landed_matches_source": true,
     "landed_matches_baseline": true
   },
   "replaced_run": {
-    "run_id": "75e80ad1-5b29-4225-acc4-5b87886897a4",
-    "loaded_at": "2026-12-14T02:31:01.708258Z"
+    "run_id": "259eb4a9-12f7-47a8-80c1-a9fa6574df6c",
+    "loaded_at": "2026-12-14T02:31:11.127009Z"
   }
 }

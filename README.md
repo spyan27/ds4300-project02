@@ -16,7 +16,7 @@ All AWS services (S3, Glue Data Catalog, Athena) are emulated locally by
 ## Prerequisites
 
 - Docker Desktop, with **Settings → Advanced → "Allow the default Docker socket to be used"** turned on.
-  Floci starts Athena as a sidecar container through that socket.
+  Floci starts Athena, RDS and DocumentDB as sidecar containers through that socket.
 - About **20 GB of free disk** on the host. The Spark image alone is about 2.9 GB.
 - Free host ports: `4566` (Floci), `8888` (Jupyter), `4040` (Spark UI).
 - Source files in `data/`. They are gitignored; see the source profile for where they come from.
@@ -25,36 +25,51 @@ No AWS CLI or Python is needed on the host: everything runs in containers.
 
 ## Quick start
 
-The full pipeline so far, from empty to the silver tables:
+One command builds the images, starts the platform and runs the whole pipeline:
 
 ```bash
-# 1. Platform + source systems (first build takes about 5–10 min)
-docker compose -f docker-compose.yaml -f compose-sources.yaml up -d --build
-docker compose -f docker-compose.yaml -f compose-sources.yaml logs -f loadgen   # wait for "done: all source counts match the files"
-
-# 2. Bronze: extract each source, untransformed, into s3://landing/raw/
-docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm extract
-
-# 3. Silver: clean bronze into Iceberg tables in the Glue database `staging`
-docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm transform
+docker compose up --build        # first build takes about 5–10 min
 ```
 
-Each step exits non-zero if its checks fail. The sections below explain each one.
+Compose streams every service's log. The pipeline is done when you see
+`transform-1 exited with code 0`. Floci and Jupyter keep running after that, and
+`Ctrl-C` stops everything. To run it in the background instead:
 
-## Platform
+```bash
+docker compose up -d --build && docker compose wait transform   # prints transform's exit code
+docker compose logs loadgen extract transform                   # read the step logs afterwards
+```
 
-`up` starts two services:
+## How `up` runs the pipeline
 
-| Service | What it does | Reach it at |
+Each pipeline step is a one-shot service. A step starts only after the one before
+it exits with code 0:
+
+```
+floci (healthy) ─► bootstrap ─► loadgen ─► extract ─► transform
+                       └──────► spark-iceberg (JupyterLab)
+```
+
+| Service | Step | What it does |
 |---|---|---|
-| `floci` | S3, Glue, Athena, STS emulator | `http://localhost:4566` (web console: `/_floci/ui`) |
-| `spark-iceberg` | Spark 3.5 + Iceberg 1.9.2, PyIceberg, AWS CLI, JupyterLab | `http://localhost:8888` (no token) |
+| `floci` | platform | S3, Glue, Athena, STS, RDS and DocumentDB emulator at `http://localhost:4566` (web console: `/_floci/ui`) |
+| `bootstrap` | platform | runs [init/01-bootstrap-lake.sh](init/01-bootstrap-lake.sh): buckets `warehouse`, `athena-results`, `landing`; Glue databases `raw`, `staging`, `marts` (each with `LocationUri = s3://warehouse/<db>`) |
+| `spark-iceberg` | platform | Spark 3.5 + Iceberg 1.9.2, PyIceberg, AWS CLI, JupyterLab at `http://localhost:8888` (no token) |
+| `loadgen` | 2 | creates the source systems and loads `data/` into them |
+| `extract` | 3 | copies each source, untransformed, into `s3://landing/raw/` (bronze) |
+| `transform` | 4 | cleans bronze into Iceberg tables in `staging` (silver) |
 
-When `spark-iceberg` starts, it runs [init/01-bootstrap-lake.sh](init/01-bootstrap-lake.sh).
-The script is idempotent and creates:
+If a step fails its checks, it exits non-zero, the steps after it don't start, and
+`up` reports `service "<name>" didn't complete successfully`. Every step is safe to
+rerun: running `up` again runs the whole chain again without duplicating data.
 
-- S3 buckets: `warehouse` (Iceberg tables), `athena-results`, `landing` (raw files)
-- Glue databases: `raw`, `staging`, `marts`, each with `LocationUri = s3://warehouse/<db>`
+To rerun a single step without its upstream steps, add `--no-deps`:
+
+```bash
+docker compose run --rm --no-deps transform
+```
+
+Without `--no-deps`, `run` first reruns every step that the service depends on.
 
 ## Smoke test (optional)
 
@@ -75,20 +90,19 @@ of `up`; it runs only when you call it. It reruns the bootstrap, then checks:
 7. PyIceberg reads the same rows and snapshots.
 8. Athena returns the same result. The first run takes about 30 s while the sidecar starts.
 
-When it finishes, the test deletes everything it created, so `landing` is left
-empty. To keep the test tables for inspection, set `KEEP_SMOKE=1`:
+When it finishes, the test deletes only what it created (`raw.smoke_test`,
+`staging.smoke_test`, `s3://landing/_smoke/`); pipeline data is untouched. To keep the test tables for inspection, set `KEEP_SMOKE=1`:
 `KEEP_SMOKE=1 docker compose run --rm smoke-test`.
 Scripts: [tests/smoke/](tests/smoke/).
 
-## Source systems
+## Step 2: source systems (`loadgen`)
 
 ```bash
-docker compose -f docker-compose.yaml -f compose-sources.yaml up -d --build
-docker compose -f docker-compose.yaml -f compose-sources.yaml logs -f loadgen
+docker compose logs loadgen                       # after `up`
+RELOAD=1 docker compose run --rm --no-deps loadgen   # empty every source and load it again
 ```
 
-The [compose-sources.yaml](compose-sources.yaml) overlay adds `loadgen`, a one-shot container. It creates
-the source systems through the AWS API, loads `data/` into them, and counts each one:
+`loadgen` creates the source systems through the AWS API, loads `data/` into them, and counts each one:
 
 | Dataset | Source system | Baseline |
 |---|---|---|
@@ -98,13 +112,13 @@ the source systems through the AWS API, loads `data/` into them, and counts each
 
 The log ends with `done: all source counts match the files`. If any count
 differs from the files, the container exits non-zero. Counts are written to
-[docs/source-baseline.json](docs/source-baseline.json). The loader is safe to rerun; `RELOAD=1` reloads every source.
+[docs/source-baseline.json](docs/source-baseline.json). On a rerun, sources that already exist are left alone.
 Reasons for each system: [docs/source-systems.md](docs/source-systems.md).
 
-## Bronze layer (extract + load)
+## Step 3: bronze layer (`extract`)
 
 ```bash
-docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm extract
+docker compose run --rm --no-deps extract         # rerun on its own
 ```
 
 The `extract` service copies each dataset, untransformed, from its source system to
@@ -122,44 +136,11 @@ The landed counts are checked against [docs/source-baseline.json](docs/source-ba
 and the job exits non-zero on any mismatch. A rerun on the same day replaces that
 day's folder, so data is never duplicated. Details: [docs/bronze-layer.md](docs/bronze-layer.md).
 
-## Silver layer (clean)
+## Step 4: silver layer (`transform`)
 
 ```bash
-docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm transform
-```
-
-The `transform` service runs [jobs/clean/run_all.py](jobs/clean/run_all.py) with `spark-submit`
-in the Spark image. It reads the newest complete bronze folder of each dataset (one with a
-`_manifest.json`, checksums verified), then sets explicit types, flattens and explodes the
-GeoJSON, parses the census workbook, normalizes join keys and flags duplicates. It writes
-these Iceberg tables to the Glue database `staging`:
-
-| Table | Grain | Rows |
-|---|---|---|
-| `staging.listings` | one row per listing, typed and cleaned; duplicates flagged | 4,368 |
-| `staging.neighbourhoods` | one row per neighbourhood polygon, geometry repaired, area in km² | 26 |
-| `staging.neighbourhood_rings` | one row per ring of each polygon | 44 |
-| `staging.neighbourhood_points` | one row per vertex | 32,295 |
-| `staging.census_cells` | every non-empty workbook cell (lossless), plus merged-cell fills | 9,086 |
-| `staging.census_measures` | one row per (topic, geography, measure) from the in-scope sheets | 1,450 |
-| `staging.neighbourhood_crosswalk` | seed: Airbnb neighbourhood → census neighborhood | 26 |
-| `staging.census_sheet_config` | seed: where each in-scope census table sits in the workbook | 4 |
-| `staging.dq_clean_checks` | the data-quality check results of the latest run | |
-
-All checks run before anything is written. If one fails, the job exits 1 and the existing
-tables are left as they were. Otherwise each table is created or replaced, so a rerun never
-duplicates rows, and the previous data stays as an Iceberg snapshot. Row counts are read
-back from the catalog after the write. The run summary (bronze inputs, table counts, every
-check) goes to [docs/silver-summary.json](docs/silver-summary.json).
-
-Set `BRONZE_DATE=YYYY-MM-DD` to clean a specific bronze date instead of the newest. The
-job can also run from the notebook container:
-`docker compose exec spark-iceberg spark-submit /home/iceberg/jobs/clean/run_all.py`.
-
-## Silver layer (cleaning)
-
-```bash
-docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm transform
+docker compose run --rm --no-deps transform       # rerun on its own
+BRONZE_DATE=2026-12-14 docker compose run --rm --no-deps transform   # clean a specific bronze date
 ```
 
 The `transform` service is a one-shot `spark-submit` of [jobs/clean/run_all.py](jobs/clean/run_all.py)
@@ -191,7 +172,8 @@ docker compose exec spark-iceberg aws glue get-databases
 # Run a Spark job
 docker compose exec spark-iceberg spark-submit /path/to/job.py
 
-# Stop and start. State persists (FLOCI_STORAGE_MODE=hybrid)
+# Stop and start. State persists (FLOCI_STORAGE_MODE=hybrid).
+# `start` also reruns the one-shot pipeline steps.
 docker compose stop
 docker compose start
 
@@ -211,7 +193,7 @@ and returns a pandas DataFrame.
 | `Conflict. The container name … is already in use` | Another project uses a fixed container name. This repo's compose file sets no `container_name` for this reason. |
 | `port is already allocated` on 4566, 8888 or 4040 | Another Floci or Spark project is running. Stop it first; only one can run at a time. |
 | Athena check stays `QUEUED`/`RUNNING` | The Docker socket isn't available to Floci. Check the Docker Desktop setting above. |
-| `spark-iceberg` exits right after starting | The bootstrap failed. Run `docker compose logs spark-iceberg`. |
+| `service "bootstrap" didn't complete successfully` | Run `docker compose logs bootstrap`. Later steps and `spark-iceberg` wait for the bootstrap, so they don't start. |
 | `loadgen`/`extract`: `DocumentDB connection not ready ... No route to host` after a Docker restart | Floci restarts the RDS sidecar but not the DocumentDB one, and it still reports the old IP. Run `docker start floci-aws-docdb-airbnb-geo`. If its new IP differs from `aws docdb describe-db-clusters` (run in `spark-iceberg`), re-attach it at the reported IP: `docker network disconnect ds4300-project02_lakehouse_net floci-aws-docdb-airbnb-geo && docker network connect --ip <reported-ip> ds4300-project02_lakehouse_net floci-aws-docdb-airbnb-geo`. |
 | `CREATE TABLE` rejected by Glue | The database has no `LocationUri`. Create databases only through the bootstrap, or use `CREATE DATABASE … LOCATION 's3://warehouse/<db>'`. |
 
@@ -220,6 +202,10 @@ and returns a pandas DataFrame.
 - `docker-compose.yaml` has no `container_name` lines, to avoid clashes with other
   Floci projects on the same machine. Other containers still reach the services
   by service name (`floci`, `spark-iceberg`).
+- The bootstrap runs in its own one-shot `bootstrap` service, not inside the `spark-iceberg`
+  command, so the pipeline steps can wait for it to finish.
+- `docker-compose.yaml` adds the pipeline services `loadgen`, `extract` and `transform`,
+  chained with `depends_on: condition: service_completed_successfully`.
 - `docker-compose.yaml` adds the `smoke-test` service, in the `test` profile.
 - The bootstrap creates the `landing` bucket and the `raw`, `staging` and `marts` databases.
 - `spark/log4j2.properties` is written for this repo. The reference's Dockerfile copies it but never shows it.
@@ -227,8 +213,7 @@ and returns a pandas DataFrame.
 ## Layout
 
 ```
-docker-compose.yaml        floci + spark-iceberg (+ smoke-test profile)
-compose-sources.yaml       overlay: loadgen (source systems + baseline counts), extract (bronze), transform (silver)
+docker-compose.yaml        platform + pipeline chain: bootstrap -> loadgen -> extract -> transform (+ smoke-test profile)
 loadgen/                   source loader (load_sources.py) + bronze extract/load (extract_load.py)
 jobs/clean/                Step 4 Spark jobs: bronze -> staging Iceberg tables (run_all.py is the entry point)
 .env.example               host-side AWS env vars (only if you install the AWS CLI on the host)
