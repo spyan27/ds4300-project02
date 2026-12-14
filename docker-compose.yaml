@@ -5,7 +5,7 @@
 # Long-running services: floci (AWS emulator) and spark-iceberg (JupyterLab).
 # One-shot services run in this order, each only after the previous one exits 0:
 #
-#   floci (healthy) -> bootstrap -> loadgen -> extract -> transform -> integrate
+#   floci (healthy) -> bootstrap -> loadgen -> extract -> transform -> integrate -> serve
 #                          \-> spark-iceberg
 #
 # If a step exits non-zero, the steps after it do not start. Every step is safe
@@ -167,6 +167,26 @@ services:
       - ./docs:/out                        # writes gold-summary.json
     environment:
       <<: *aws-env
+
+  # ---- Step 7: serve curated tables through Athena. One-shot. ----
+  # Verifies the curated Iceberg tables are registered in Glue, saves three
+  # Athena queries, runs them, and writes their result rows to docs/athena-summary.json.
+  serve:
+    build: spark/
+    command: ["python", "-u", "/home/iceberg/jobs/serve/run_all.py"]
+    networks:
+      lakehouse_net:
+    depends_on:
+      integrate:
+        condition: service_completed_successfully
+    volumes:
+      - ./jobs:/home/iceberg/jobs:ro
+      - ./docs:/out
+    environment:
+      <<: *aws-env
+      ATHENA_TIMEOUT_S: ${ATHENA_TIMEOUT_S:-180}
+      ATHENA_RESULTS_LOCATION: s3://athena-results/step7/
+      OUT_DIR: /out
 
   # ---- Phase 1 platform check. Not started by `up` (profile). ----
   # Run with:  docker compose run --rm smoke-test

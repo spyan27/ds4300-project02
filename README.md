@@ -13,6 +13,8 @@ All AWS services (S3, Glue Data Catalog, Athena) are emulated locally by
 - [docs/silver-summary.json](docs/silver-summary.json): Step 4 summary of the latest cleaning run (inputs, table counts, checks)
 - [docs/gold-layer.md](docs/gold-layer.md): Step 5 integration into `marts.*` curated Iceberg tables: joins, join audit, table grain
 - [docs/gold-summary.json](docs/gold-summary.json): Step 5 summary of the latest integration run (Q1 cutoffs, join audit, counts, checks)
+- [docs/report-notes/step-7-athena.md](docs/report-notes/step-7-athena.md): Step 7 Athena views, query results, and answers
+- [docs/athena-summary.json](docs/athena-summary.json): Step 7 Glue/Athena validation and query results
 - [docs/floci-lakehouse-config-reference.md](docs/floci-lakehouse-config-reference.md): the platform spec this setup is copied from
 
 ## Prerequisites
@@ -34,12 +36,12 @@ docker compose up --build        # first build takes about 5–10 min
 ```
 
 Compose streams every service's log. The pipeline is done when you see
-`integrate-1 exited with code 0`. Floci and Jupyter keep running after that, and
+`serve-1 exited with code 0`. Floci and Jupyter keep running after that, and
 `Ctrl-C` stops everything. To run it in the background instead:
 
 ```bash
-docker compose up -d --build && docker compose wait integrate   # prints integrate's exit code
-docker compose logs loadgen extract transform integrate         # read the step logs afterwards
+docker compose up -d --build && docker compose wait serve   # prints serve's exit code
+docker compose logs loadgen extract transform integrate serve  # read the step logs afterwards
 ```
 
 ## How `up` runs the pipeline
@@ -48,7 +50,7 @@ Each pipeline step is a one-shot service. A step starts only after the one befor
 it exits with code 0:
 
 ```
-floci (healthy) ─► bootstrap ─► loadgen ─► extract ─► transform ─► integrate
+floci (healthy) ─► bootstrap ─► loadgen ─► extract ─► transform ─► integrate ─► serve
                        └──────► spark-iceberg (JupyterLab)
 ```
 
@@ -61,6 +63,7 @@ floci (healthy) ─► bootstrap ─► loadgen ─► extract ─► transform 
 | `extract` | 3 | copies each source, untransformed, into `s3://landing/raw/` (bronze) |
 | `transform` | 4 | cleans bronze into Iceberg tables in `staging` (silver) |
 | `integrate` | 5 | joins the silver tables into curated Iceberg tables in `marts` (gold) |
+| `serve` | 7 | verifies Glue registration, saves Athena queries, and records query results |
 
 If a step fails its checks, it exits non-zero, the steps after it don't start, and
 `up` reports `service "<name>" didn't complete successfully`. Every step is safe to
@@ -184,6 +187,27 @@ join against point-in-polygon, and writes these Iceberg tables to the Glue datab
 
 It fails closed like `transform`. Check results go to `marts.dq_integrate_checks` and
 [docs/gold-summary.json](docs/gold-summary.json). Details: [docs/gold-layer.md](docs/gold-layer.md).
+
+## Step 7: Athena serving (`serve`)
+
+```bash
+docker compose run --rm --no-deps serve       # rerun serving against existing marts tables
+```
+
+The `serve` job runs after `integrate`. Spark's Iceberg writes register the four curated tables in the Glue
+Data Catalog; `serve` verifies that all four are registered and queryable from Athena. It then creates or
+updates three saved queries in Athena:
+
+| Saved query | Answers |
+|---|---|
+| `q1_popularity_comparison` | What distinguishes the top 25% of short-term listings from the rest? |
+| `q1_popularity_robustness` | Does the Q1 comparison hold when possible duplicates are excluded or a different review metric is used? |
+| `q2_neighborhood_concentration` | Which neighborhoods have the highest listing concentration, and what are their demographics? |
+
+The job runs each saved query, checks the expected row count, and writes the query text and results to
+[docs/athena-summary.json](docs/athena-summary.json). Report-ready results and answers are in
+[docs/report-notes/step-7-athena.md](docs/report-notes/step-7-athena.md). The full `docker compose up` chain ends
+with `serve`; any failed Glue/Athena check makes the service exit non-zero.
 
 ## Everyday commands
 

@@ -1,0 +1,436 @@
+{
+  "layer": "serving",
+  "database": "marts",
+  "started_at": "2026-12-14T21:54:50.195865+00:00",
+  "finished_at": "2026-12-14T21:55:04.750355+00:00",
+  "glue_tables": [
+    {
+      "name": "listing_popularity",
+      "table_type": "EXTERNAL_TABLE"
+    },
+    {
+      "name": "popularity_comparison",
+      "table_type": "EXTERNAL_TABLE"
+    },
+    {
+      "name": "neighborhood_profile",
+      "table_type": "EXTERNAL_TABLE"
+    },
+    {
+      "name": "join_audit",
+      "table_type": "EXTERNAL_TABLE"
+    }
+  ],
+  "table_counts": {
+    "listing_popularity": 4368,
+    "popularity_comparison": 6,
+    "neighborhood_profile": 22,
+    "join_audit": 10
+  },
+  "saved_queries": [
+    {
+      "name": "Q1 popularity comparison",
+      "description": "Compare the top 25% of short-term listings by recent reviews with the rest.",
+      "database": "marts",
+      "named_query_id": "1cb1ae41-006e-4a7e-af32-efad74e546c2",
+      "query": "SELECT popularity_tier, listings, share_of_population, median_reviews_ltm,\n                   share_entire_home, share_private_room, median_minimum_nights,\n                   share_license_str, share_license_exempt, share_license_missing,\n                   median_price, share_price_missing, avg_nbhd_listings_per_km2,\n                   avg_nbhd_median_household_income, avg_nbhd_share_age_20_34,\n                   avg_nbhd_share_moved_past_year\n            FROM marts.popularity_comparison\n            WHERE variant = 'primary'\n            ORDER BY CASE popularity_tier WHEN 'top_25' THEN 0 ELSE 1 END",
+      "query_id": "27157492-2baa-4292-bfab-6a9096240b0b",
+      "rows": [
+        {
+          "popularity_tier": "top_25",
+          "listings": "885",
+          "share_of_population": "0.2590749414519906",
+          "median_reviews_ltm": "38.0",
+          "share_entire_home": "0.8429378531073446",
+          "share_private_room": "0.15480225988700566",
+          "median_minimum_nights": "1.0",
+          "share_license_str": "0.9209039548022598",
+          "share_license_exempt": "0.05084745762711865",
+          "share_license_missing": "0.005649717514124294",
+          "median_price": "298.0",
+          "share_price_missing": "0.04180790960451977",
+          "avg_nbhd_listings_per_km2": "118.5913588633694",
+          "avg_nbhd_median_household_income": "78051.458079096",
+          "avg_nbhd_share_age_20_34": "0.39533340236500103",
+          "avg_nbhd_share_moved_past_year": "0.2470238589311067"
+        },
+        {
+          "popularity_tier": "rest",
+          "listings": "2531",
+          "share_of_population": "0.7409250585480094",
+          "median_reviews_ltm": "2.0",
+          "share_entire_home": "0.6341367048597393",
+          "share_private_room": "0.3310944290794153",
+          "median_minimum_nights": "2.0",
+          "share_license_str": "0.6610035559067562",
+          "share_license_exempt": "0.17226392730146187",
+          "share_license_missing": "0.15922560252864482",
+          "median_price": "259.5",
+          "share_price_missing": "0.1710786250493876",
+          "avg_nbhd_listings_per_km2": "119.80469790587914",
+          "avg_nbhd_median_household_income": "80170.22192809188",
+          "avg_nbhd_share_age_20_34": "0.37210500420316306",
+          "avg_nbhd_share_moved_past_year": "0.22544539453145557"
+        }
+      ]
+    },
+    {
+      "name": "Q1 popularity robustness",
+      "description": "Test Q1 sensitivity to possible duplicates and an alternate review-rate metric.",
+      "database": "marts",
+      "named_query_id": "bcbdc518-62da-4b4e-bdb6-f18b47344d29",
+      "query": "SELECT variant, popularity_tier, listings, share_of_population,\n                   median_reviews_ltm, share_entire_home, median_minimum_nights,\n                   share_license_str, share_license_missing\n            FROM marts.popularity_comparison\n            WHERE variant IN ('excl_possible_duplicates', 'reviews_per_month')\n            ORDER BY variant, CASE popularity_tier WHEN 'top_25' THEN 0 ELSE 1 END",
+      "query_id": "dd328209-4b4b-48cc-a7d1-42a042800c63",
+      "rows": [
+        {
+          "variant": "excl_possible_duplicates",
+          "popularity_tier": "top_25",
+          "listings": "880",
+          "share_of_population": "0.2605091770278271",
+          "median_reviews_ltm": "38.0",
+          "share_entire_home": "0.8420454545454545",
+          "median_minimum_nights": "1.0",
+          "share_license_str": "0.9215909090909091",
+          "share_license_missing": "0.005681818181818182"
+        },
+        {
+          "variant": "excl_possible_duplicates",
+          "popularity_tier": "rest",
+          "listings": "2498",
+          "share_of_population": "0.7394908229721728",
+          "median_reviews_ltm": "2.0",
+          "share_entire_home": "0.6361088871096877",
+          "median_minimum_nights": "2.0",
+          "share_license_str": "0.6617293835068054",
+          "share_license_missing": "0.15972778222578063"
+        },
+        {
+          "variant": "reviews_per_month",
+          "popularity_tier": "top_25",
+          "listings": "855",
+          "share_of_population": "0.2502927400468384",
+          "median_reviews_ltm": "37.0",
+          "share_entire_home": "0.8257309941520468",
+          "median_minimum_nights": "1.0",
+          "share_license_str": "0.927485380116959",
+          "share_license_missing": "0.005847953216374269"
+        },
+        {
+          "variant": "reviews_per_month",
+          "popularity_tier": "rest",
+          "listings": "2561",
+          "share_of_population": "0.7497072599531616",
+          "median_reviews_ltm": "3.0",
+          "share_entire_home": "0.6423272159312768",
+          "median_minimum_nights": "2.0",
+          "share_license_str": "0.6618508395158141",
+          "share_license_missing": "0.15736040609137056"
+        }
+      ]
+    },
+    {
+      "name": "Q2 neighborhood concentration",
+      "description": "Rank neighborhoods by Airbnb concentration with housing and demographic context.",
+      "database": "marts",
+      "named_query_id": "d9189ff7-caad-486c-bff3-b0b14bb6814f",
+      "query": "SELECT rank_listings_per_km2, census_neighborhood, listings, listings_per_km2,\n                   rank_listings_per_1000_housing_units, listings_per_1000_housing_units,\n                   median_household_income, share_age_20_34, share_moved_past_year\n            FROM marts.neighborhood_profile\n            ORDER BY rank_listings_per_km2, census_neighborhood",
+      "query_id": "658b8a09-9597-44b5-ac30-1246f261cd07",
+      "rows": [
+        {
+          "rank_listings_per_km2": "1",
+          "census_neighborhood": "Beacon Hill",
+          "listings": "238",
+          "listings_per_km2": "293.8172867331026",
+          "rank_listings_per_1000_housing_units": "3",
+          "listings_per_1000_housing_units": "38.71177618737801",
+          "median_household_income": "110840.9",
+          "share_age_20_34": "0.4689054726368159",
+          "share_moved_past_year": "0.30678159725828225"
+        },
+        {
+          "rank_listings_per_km2": "2",
+          "census_neighborhood": "North End",
+          "listings": "109",
+          "listings_per_km2": "212.2292974487377",
+          "rank_listings_per_1000_housing_units": "8",
+          "listings_per_1000_housing_units": "18.699605421170013",
+          "median_household_income": "103998.6",
+          "share_age_20_34": "0.5952680306320722",
+          "share_moved_past_year": "0.3154331612162937"
+        },
+        {
+          "rank_listings_per_km2": "3",
+          "census_neighborhood": "Downtown",
+          "listings": "496",
+          "listings_per_km2": "211.73933175173283",
+          "rank_listings_per_1000_housing_units": "2",
+          "listings_per_1000_housing_units": "49.76921533212924",
+          "median_household_income": "88750.0",
+          "share_age_20_34": "0.32459302960777886",
+          "share_moved_past_year": "0.3036450602012205"
+        },
+        {
+          "rank_listings_per_km2": "4",
+          "census_neighborhood": "Back Bay",
+          "listings": "335",
+          "listings_per_km2": "207.3075106331036",
+          "rank_listings_per_1000_housing_units": "5",
+          "listings_per_1000_housing_units": "27.984295380502882",
+          "median_household_income": "111185.0",
+          "share_age_20_34": "0.41713996513524154",
+          "share_moved_past_year": "0.29503369386714995"
+        },
+        {
+          "rank_listings_per_km2": "5",
+          "census_neighborhood": "South End",
+          "listings": "386",
+          "listings_per_km2": "191.50171706434801",
+          "rank_listings_per_1000_housing_units": "7",
+          "listings_per_1000_housing_units": "21.09750765194578",
+          "median_household_income": "86949.6",
+          "share_age_20_34": "0.3386141045715514",
+          "share_moved_past_year": "0.20579737160965605"
+        },
+        {
+          "rank_listings_per_km2": "6",
+          "census_neighborhood": "Fenway",
+          "listings": "234",
+          "listings_per_km2": "103.13938538527069",
+          "rank_listings_per_1000_housing_units": "9",
+          "listings_per_1000_housing_units": "18.417945690672962",
+          "median_household_income": "41040.5",
+          "share_age_20_34": "0.5396398817522171",
+          "share_moved_past_year": "0.42155455904334826"
+        },
+        {
+          "rank_listings_per_km2": "7",
+          "census_neighborhood": "West End",
+          "listings": "34",
+          "listings_per_km2": "83.11593786180251",
+          "rank_listings_per_1000_housing_units": "18",
+          "listings_per_1000_housing_units": "8.254430687059966",
+          "median_household_income": "97437.9",
+          "share_age_20_34": "0.37830487989122225",
+          "share_moved_past_year": "0.3051571559353067"
+        },
+        {
+          "rank_listings_per_km2": "8",
+          "census_neighborhood": "Mission Hill",
+          "listings": "83",
+          "listings_per_km2": "58.45621233287708",
+          "rank_listings_per_1000_housing_units": "12",
+          "listings_per_1000_housing_units": "11.869011869011869",
+          "median_household_income": "42803.0",
+          "share_age_20_34": "0.4945933509720465",
+          "share_moved_past_year": "0.3375130012712354"
+        },
+        {
+          "rank_listings_per_km2": "9",
+          "census_neighborhood": "Allston",
+          "listings": "176",
+          "listings_per_km2": "43.554411686787766",
+          "rank_listings_per_1000_housing_units": "6",
+          "listings_per_1000_housing_units": "24.95745887691435",
+          "median_household_income": "58141.0",
+          "share_age_20_34": "0.6773272415762421",
+          "share_moved_past_year": "0.387993762993763"
+        },
+        {
+          "rank_listings_per_km2": "10",
+          "census_neighborhood": "South Boston Waterfront",
+          "listings": "103",
+          "listings_per_km2": "40.929192088928076",
+          "rank_listings_per_1000_housing_units": "4",
+          "listings_per_1000_housing_units": "31.604786744400123",
+          "median_household_income": "153545.2",
+          "share_age_20_34": "0.46286622757210993",
+          "share_moved_past_year": "0.2902478573083159"
+        },
+        {
+          "rank_listings_per_km2": "11",
+          "census_neighborhood": "Brighton",
+          "listings": "263",
+          "listings_per_km2": "35.31204316851678",
+          "rank_listings_per_1000_housing_units": "14",
+          "listings_per_1000_housing_units": "11.025404544311227",
+          "median_household_income": "77624.8",
+          "share_age_20_34": "0.5277139808669548",
+          "share_moved_past_year": "0.27302182499954497"
+        },
+        {
+          "rank_listings_per_km2": "12",
+          "census_neighborhood": "Roxbury",
+          "listings": "295",
+          "listings_per_km2": "34.57390696315209",
+          "rank_listings_per_1000_housing_units": "11",
+          "listings_per_1000_housing_units": "13.595096548228028",
+          "median_household_income": "30534.3",
+          "share_age_20_34": "0.27804139509979503",
+          "share_moved_past_year": "0.11125835230878345"
+        },
+        {
+          "rank_listings_per_km2": "13",
+          "census_neighborhood": "Dorchester",
+          "listings": "571",
+          "listings_per_km2": "30.25924495806331",
+          "rank_listings_per_1000_housing_units": "13",
+          "listings_per_1000_housing_units": "11.684537938937545",
+          "median_household_income": "55009.1",
+          "share_age_20_34": "0.28186338242362635",
+          "share_moved_past_year": "0.1412931344715902"
+        },
+        {
+          "rank_listings_per_km2": "14",
+          "census_neighborhood": "South Boston",
+          "listings": "173",
+          "listings_per_km2": "29.689515656472558",
+          "rank_listings_per_1000_housing_units": "16",
+          "listings_per_1000_housing_units": "9.495581535759372",
+          "median_household_income": "111541.1",
+          "share_age_20_34": "0.46059501794843904",
+          "share_moved_past_year": "0.17865826702033594"
+        },
+        {
+          "rank_listings_per_km2": "15",
+          "census_neighborhood": "Longwood",
+          "listings": "22",
+          "listings_per_km2": "28.823143720768027",
+          "rank_listings_per_1000_housing_units": "1",
+          "listings_per_1000_housing_units": "78.57142857142857",
+          "median_household_income": "42403.8",
+          "share_age_20_34": "0.48121846383853484",
+          "share_moved_past_year": "0.3785300168318684"
+        },
+        {
+          "rank_listings_per_km2": "16",
+          "census_neighborhood": "Charlestown",
+          "listings": "78",
+          "listings_per_km2": "22.114681062781603",
+          "rank_listings_per_1000_housing_units": "19",
+          "listings_per_1000_housing_units": "8.14791601378878",
+          "median_household_income": "127399.6",
+          "share_age_20_34": "0.28169934640522876",
+          "share_moved_past_year": "0.1480336065151281"
+        },
+        {
+          "rank_listings_per_km2": "17",
+          "census_neighborhood": "East Boston",
+          "listings": "256",
+          "listings_per_km2": "21.001839578360258",
+          "rank_listings_per_1000_housing_units": "10",
+          "listings_per_1000_housing_units": "14.242795148547902",
+          "median_household_income": "60510.4",
+          "share_age_20_34": "0.31079279774876756",
+          "share_moved_past_year": "0.17758385252197662"
+        },
+        {
+          "rank_listings_per_km2": "18",
+          "census_neighborhood": "Jamaica Plain",
+          "listings": "179",
+          "listings_per_km2": "17.557597073355197",
+          "rank_listings_per_1000_housing_units": "15",
+          "listings_per_1000_housing_units": "10.454386169839973",
+          "median_household_income": "97068.8",
+          "share_age_20_34": "0.32510338414857953",
+          "share_moved_past_year": "0.17622960995108872"
+        },
+        {
+          "rank_listings_per_km2": "19",
+          "census_neighborhood": "Roslindale",
+          "listings": "101",
+          "listings_per_km2": "15.544356013417262",
+          "rank_listings_per_1000_housing_units": "17",
+          "listings_per_1000_housing_units": "8.378266279552053",
+          "median_household_income": "84603.6",
+          "share_age_20_34": "0.21018620299123947",
+          "share_moved_past_year": "0.12237184030238601"
+        },
+        {
+          "rank_listings_per_km2": "20",
+          "census_neighborhood": "Mattapan",
+          "listings": "69",
+          "listings_per_km2": "12.610327612140079",
+          "rank_listings_per_1000_housing_units": "20",
+          "listings_per_1000_housing_units": "6.902070621186356",
+          "median_household_income": "55968.4",
+          "share_age_20_34": "0.20938519824449528",
+          "share_moved_past_year": "0.15029078665442297"
+        },
+        {
+          "rank_listings_per_km2": "21",
+          "census_neighborhood": "West Roxbury",
+          "listings": "91",
+          "listings_per_km2": "6.394747657237603",
+          "rank_listings_per_1000_housing_units": "21",
+          "listings_per_1000_housing_units": "6.2010221465076665",
+          "median_household_income": "94538.4",
+          "share_age_20_34": "0.18081488993616895",
+          "share_moved_past_year": "0.10605100347065033"
+        },
+        {
+          "rank_listings_per_km2": "22",
+          "census_neighborhood": "Hyde Park",
+          "listings": "75",
+          "listings_per_km2": "6.331232831638422",
+          "rank_listings_per_1000_housing_units": "22",
+          "listings_per_1000_housing_units": "5.453752181500873",
+          "median_household_income": "72953.1",
+          "share_age_20_34": "0.21120645360189086",
+          "share_moved_past_year": "0.08566301718981617"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "check": "glue_table_readable.listing_popularity",
+      "status": "pass",
+      "value": 4368,
+      "expected": 4368,
+      "query_id": "ce9f6572-8c9d-42c2-aedc-5ecc53045f02"
+    },
+    {
+      "check": "glue_table_readable.popularity_comparison",
+      "status": "pass",
+      "value": 6,
+      "expected": 6,
+      "query_id": "3868e35c-35a3-4118-adc6-4c48e4559b5e"
+    },
+    {
+      "check": "glue_table_readable.neighborhood_profile",
+      "status": "pass",
+      "value": 22,
+      "expected": 22,
+      "query_id": "55359064-d407-4230-bb52-6a54dae8a357"
+    },
+    {
+      "check": "glue_table_readable.join_audit",
+      "status": "pass",
+      "value": 10,
+      "expected": 10,
+      "query_id": "37cc62d2-e625-45a3-a443-19d02ef4833f"
+    },
+    {
+      "check": "athena_saved_query_executed.Q1 popularity comparison",
+      "status": "pass",
+      "value": 2,
+      "expected": 2,
+      "query_id": "27157492-2baa-4292-bfab-6a9096240b0b"
+    },
+    {
+      "check": "athena_saved_query_executed.Q1 popularity robustness",
+      "status": "pass",
+      "value": 4,
+      "expected": 4,
+      "query_id": "dd328209-4b4b-48cc-a7d1-42a042800c63"
+    },
+    {
+      "check": "athena_saved_query_executed.Q2 neighborhood concentration",
+      "status": "pass",
+      "value": 22,
+      "expected": 22,
+      "query_id": "658b8a09-9597-44b5-ac30-1246f261cd07"
+    }
+  ],
+  "status": "succeeded"
+}
