@@ -1,12 +1,12 @@
 {
-  "run_id": "003e0c53-1afa-47fe-9b50-2a3f68a3604b",
+  "run_id": "b656c913-f2c0-4e83-a35c-d452c4726833",
   "layer": "silver",
   "database": "staging",
-  "started_at": "2026-12-14T03:50:18.416536+00:00",
+  "started_at": "2026-12-14T21:53:52.403088+00:00",
   "bronze_inputs": {
     "listings": {
       "load_date": "2026-12-14",
-      "run_id": "bf46b3e7-8f35-42bb-938d-d247cff38c6d",
+      "run_id": "492a26c1-4354-4be0-ae92-fc46d416cc2c",
       "files": [
         {
           "name": "listings.csv",
@@ -21,7 +21,7 @@
     },
     "neighbourhoods": {
       "load_date": "2026-12-14",
-      "run_id": "bf46b3e7-8f35-42bb-938d-d247cff38c6d",
+      "run_id": "492a26c1-4354-4be0-ae92-fc46d416cc2c",
       "files": [
         {
           "name": "neighbourhoods.ndjson",
@@ -35,7 +35,7 @@
     },
     "census": {
       "load_date": "2026-12-14",
-      "run_id": "bf46b3e7-8f35-42bb-938d-d247cff38c6d",
+      "run_id": "492a26c1-4354-4be0-ae92-fc46d416cc2c",
       "files": [
         {
           "name": "2015-2019_neighborhood_tables_2021.12.21.xlsm",
@@ -1055,6 +1055,6 @@
       "detail": null
     }
   ],
-  "finished_at": "2026-12-14T03:50:58.806775+00:00",
+  "finished_at": "2026-12-14T21:54:14.811020+00:00",
   "status": "succeeded"
 }

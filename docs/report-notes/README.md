@@ -11,7 +11,7 @@ as each step is implemented. These are working notes, not the deck itself.
 | 4. Cleaning | [step-4-cleaning.md](step-4-cleaning.md) |
 | 5. Integration | [step-5-integration.md](step-5-integration.md) |
 | 6. Validation | [step-6-validation.md](step-6-validation.md) |
-| 7. Athena serving | `step-7-athena.md` |
+| 7. Athena serving | [step-7-athena.md](step-7-athena.md) |
 
 ## What each file covers
 

@@ -1,8 +1,7 @@
 # Step 6: Validation — report notes
 
 Sources: [../../docker-compose.yaml](../../docker-compose.yaml), [../../README.md](../../README.md).
-In progress. Only the "whole pipeline in `docker compose up`" item is done so far (2026-12-14 UTC).
-It covers Steps 2–5; Step 7 will be added to the same chain.
+Validation completed locally on 2026-12-14. The complete Steps 2–7 Compose chain passed.
 
 ## What was built
 
@@ -11,10 +10,12 @@ It covers Steps 2–5; Step 7 will be added to the same chain.
 - The lake bootstrap moved out of the `spark-iceberg` command into its own one-shot `bootstrap` service.
 - Pipeline services chained with `depends_on: condition: service_completed_successfully`:
   ```
-  floci (healthy) ─► bootstrap ─► loadgen ─► extract ─► transform ─► integrate
+  floci (healthy) ─► bootstrap ─► loadgen ─► extract ─► transform ─► integrate ─► serve
                          └──────► spark-iceberg (JupyterLab)
   ```
 - `integrate` (Step 5) added after `transform` on 2026-12-14.
+- `serve` (Step 7) added after `integrate`; it verifies Glue registration, executes three Athena saved queries,
+  and writes their results to `docs/athena-summary.json`.
 - Floci's healthcheck timing overridden (`start_period: 180s`, image's own test kept): after an unclean stop Floci
   took 73 s to listen, longer than the image's window of about 35 s, and `up` failed with `container ... is unhealthy`.
 - `extract` and `transform` no longer sit behind `profiles:`, so `up` runs them. `smoke-test` keeps its
@@ -24,7 +25,7 @@ It covers Steps 2–5; Step 7 will be added to the same chain.
   ```bash
   docker compose up --build
   # or in the background:
-  docker compose up -d --build && docker compose wait integrate
+  docker compose up -d --build && docker compose wait serve
   ```
 - Run one step on its own: `docker compose run --rm --no-deps <service>`.
 
@@ -44,38 +45,67 @@ It covers Steps 2–5; Step 7 will be added to the same chain.
   alone (no re-seeding, which matches "don't spam data sources"), `extract` replaces the same day's folder,
   and `transform` creates or replaces each table.
 
-## Numbers
+## Row-count reconciliation
 
-Warm run of `docker compose up -d --build` (images cached, sources already loaded), 2026-12-14:
+| Dataset / measure | Source and bronze | Silver (`staging`) | Curated (`marts`) | Difference |
+|---|---:|---:|---:|---|
+| Listings | 4,368 rows | `listings`: 4,368 | `listing_popularity`: 4,368 | No listing is dropped. One exact-duplicate copy remains in the listing table but is excluded from neighborhood supply totals, which sum to 4,367. |
+| Neighbourhoods | 26 documents | `neighbourhoods`: 26; rings: 44; points: 32,295 | `neighborhood_profile`: 22 | The curated table is at census-neighborhood grain. Harbor Islands has no listing/census match; Airbnb areas are merged or renamed through the crosswalk. |
+| Census workbook | 1 object, 23 sheets, 9,031 non-empty source cells | `census_cells`: 9,086; `census_measures`: 1,450 | `neighborhood_profile`: 22 | The 55-cell increase comes from expanding merged workbook cells in the lossless cell table. Measures cover 25 geographies × 58 configured measures; the curated profile contains the 22 neighborhoods. |
 
-| Step | Service | Duration | Exit |
-|---|---|---|---|
-| platform | `bootstrap` | 7.7 s | 0 |
-| 2 | `loadgen` | 3.5 s | 0 |
-| 3 | `extract` | 4.5 s | 0 |
-| 4 | `transform` | 56.3 s | 0 |
+Other derived gold tables: `popularity_comparison` has 6 rows (3 variants × 2 tiers), and `join_audit` has 10 rows (5 joins × 2 sides). These have a different grain and are not row-for-row copies of a source dataset.
 
-`up -d` returned after about 25 s, once `transform` had started. `transform` ended with
-`done: 8 silver table(s) written, 72 check(s) passed, 0 failed`. A cold first run also builds the images
-(about 5–10 min) and creates the RDS and DocumentDB sidecars.
+The source and bronze counts match in the Step 2 baseline and Step 3 manifests. Step 4 reports
+`done: 8 silver table(s) written, 72 check(s) passed, 0 failed`; Step 5 reports
+`done: 4 curated table(s) written, 30 check(s) passed, 0 failed`.
+
+## Curated key validation
+
+All relevant checks in `docs/gold-summary.json` passed:
+
+| Curated table | Key | Nulls | Duplicate keys |
+|---|---|---:|---:|
+| `listing_popularity` | `listing_id` | 0 | 0 |
+| `neighborhood_profile` | `census_neighborhood_key` | 0 | 0 |
+| `popularity_comparison` | (`variant`, `popularity_tier`) | 0 | 0 |
+| `join_audit` | (`join_step`, `side`) | 0 | 0 |
+
+`listing_popularity.neighbourhood_key` and `listing_popularity.census_neighborhood_key` also have 0 nulls.
+
+## By-hand record traces
+
+Each source row was queried from RDS PostgreSQL `airbnb.public.listings`, then matched by `listing_id` in
+`staging.listings` and `marts.listing_popularity`. The examples demonstrate an exact, merged and renamed
+neighborhood mapping.
+
+| Source listing ID | Source record (neighborhood; minimum nights; reviews LTM) | Silver normalized key / short-term flag | Curated census mapping / Q1 tier |
+|---:|---|---|---|
+| 60356 | Beacon Hill; 32; 2 | `beacon hill`; false | Beacon Hill (`exact`); tier NULL |
+| 17559493 | Chinatown; 3; 30 | `chinatown`; true | Downtown (`merged`); `top_25` |
+| 23147024 | Longwood Medical Area; 91; 0 | `longwood medical area`; false | Longwood (`renamed`); tier NULL |
+
+The `top_25` result for listing 17559493 is consistent with the Q1 cutoff of 24 reviews LTM. The other two
+listings are not in the short-term popularity population because their minimum nights are at least 30.
 
 ## Evidence
 
-- `docker compose ps -a` after the run: `bootstrap`, `loadgen`, `extract`, `transform` all `Exited (0)`;
-  `floci` healthy; `spark-iceberg` up, with Jupyter answering HTTP 200 on port 8888.
-- `docker compose wait transform` → `exited with status code 0`.
-- Step logs end with `[bootstrap] done`, `[loadgen] done: all source counts match the files`,
-  `[extract] done: 3 dataset(s) landed ...`, `[clean] done: 8 silver table(s) written ...`.
+- Command run: `docker compose up -d --build --force-recreate bootstrap loadgen extract transform integrate serve && docker compose wait serve`;
+  `serve` exited with status 0.
+- `docker compose ps -a`: `bootstrap`, `loadgen`, `extract`, `transform`, `integrate`, and `serve` all exited with
+  status 0; Floci was healthy and `spark-iceberg` was running.
+- Logs: `loadgen` confirmed source counts match `data/`; `extract` confirmed all three datasets landed with counts
+  matching the Step 2 baseline; `transform`, `integrate`, and `serve` completed with 0 failed checks.
+- The three records above were verified against the source Postgres table and the silver and gold Iceberg tables.
+- Detailed counts and check results are in `docs/source-baseline.json`, `docs/bronze-manifests/`,
+  `docs/silver-summary.json` and `docs/gold-summary.json`.
 
 ## Spec checklist
 
-- [ ] Compare row counts raw → clean → curated; document differences. (Step 5 tables exist; silver → gold already
-  reconciled in step-5-integration.md: 4,368 → 4,368 listings, 22 census neighborhoods)
-- [ ] Join keys in curated tables not null, and unique where expected. (checked inside the integrate job and in
-  step5_checks §4; still needs its own Step 6 write-up)
-- [ ] By-hand trace of three records from source system to curated table. (needs Step 5)
+- [x] Compare row counts raw → clean → curated; document differences (table above).
+- [x] Join keys in curated tables are not null and unique where expected (checks above and `gold-summary.json`).
+- [x] By-hand trace of three records from source system to curated table (table above).
 - [x] Run the entire pipeline, including setting up and bootstrapping the source systems, as part of
-  `docker compose up`. Done for Steps 2–5; Step 7 (Athena views) gets added to the chain.
+  `docker compose up`. Steps 2–7 passed in one Compose chain.
 
 ## Slide ideas
 
@@ -92,6 +122,5 @@ Warm run of `docker compose up -d --build` (images cached, sources already loade
   fails with `No route to host` and the chain stops at Step 2 (README troubleshooting has the fix). A fresh
   clone on a fresh Docker isn't affected. This is worth hardening before grading.
 - `docker compose start` after `stop` also reruns the one-shot steps (about 1 min, safe).
-- `integrate` (Step 5) is in the chain. Step 7's Athena views go in a `serve` service after it, and the Step 6 checks
-  could run as a final `validate` service.
-- Full `docker compose up -d --build` with warm images, through `integrate`: 144 s, every step exit 0 (2026-12-14).
+- `serve` (Step 7) is in the chain after `integrate`; it executes and validates the three saved Athena queries.
+- Full Compose run through `serve`: every one-shot service exited 0 (2026-12-14).
