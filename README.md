@@ -11,6 +11,8 @@ All AWS services (S3, Glue Data Catalog, Athena) are emulated locally by
 - [docs/bronze-layer.md](docs/bronze-layer.md): Step 3 extract + load into `s3://landing/raw/`, manifests, rerun safety
 - [docs/silver-layer.md](docs/silver-layer.md): Step 4 cleaning into `staging.*` Iceberg tables: types, keys, duplicates, checks
 - [docs/silver-summary.json](docs/silver-summary.json): Step 4 summary of the latest cleaning run (inputs, table counts, checks)
+- [docs/gold-layer.md](docs/gold-layer.md): Step 5 integration into `marts.*` curated Iceberg tables: joins, join audit, table grain
+- [docs/gold-summary.json](docs/gold-summary.json): Step 5 summary of the latest integration run (Q1 cutoffs, join audit, counts, checks)
 - [docs/floci-lakehouse-config-reference.md](docs/floci-lakehouse-config-reference.md): the platform spec this setup is copied from
 
 ## Prerequisites
@@ -32,12 +34,12 @@ docker compose up --build        # first build takes about 5–10 min
 ```
 
 Compose streams every service's log. The pipeline is done when you see
-`transform-1 exited with code 0`. Floci and Jupyter keep running after that, and
+`integrate-1 exited with code 0`. Floci and Jupyter keep running after that, and
 `Ctrl-C` stops everything. To run it in the background instead:
 
 ```bash
-docker compose up -d --build && docker compose wait transform   # prints transform's exit code
-docker compose logs loadgen extract transform                   # read the step logs afterwards
+docker compose up -d --build && docker compose wait integrate   # prints integrate's exit code
+docker compose logs loadgen extract transform integrate         # read the step logs afterwards
 ```
 
 ## How `up` runs the pipeline
@@ -46,7 +48,7 @@ Each pipeline step is a one-shot service. A step starts only after the one befor
 it exits with code 0:
 
 ```
-floci (healthy) ─► bootstrap ─► loadgen ─► extract ─► transform
+floci (healthy) ─► bootstrap ─► loadgen ─► extract ─► transform ─► integrate
                        └──────► spark-iceberg (JupyterLab)
 ```
 
@@ -58,6 +60,7 @@ floci (healthy) ─► bootstrap ─► loadgen ─► extract ─► transform
 | `loadgen` | 2 | creates the source systems and loads `data/` into them |
 | `extract` | 3 | copies each source, untransformed, into `s3://landing/raw/` (bronze) |
 | `transform` | 4 | cleans bronze into Iceberg tables in `staging` (silver) |
+| `integrate` | 5 | joins the silver tables into curated Iceberg tables in `marts` (gold) |
 
 If a step fails its checks, it exits non-zero, the steps after it don't start, and
 `up` reports `service "<name>" didn't complete successfully`. Every step is safe to
@@ -161,6 +164,27 @@ leaves the existing tables alone. A rerun replaces each table, so rows are never
 stay as an Iceberg snapshot. Check results go to `staging.dq_clean_checks` and
 [docs/silver-summary.json](docs/silver-summary.json). Details: [docs/silver-layer.md](docs/silver-layer.md).
 
+## Step 5: gold layer (`integrate`)
+
+```bash
+docker compose run --rm --no-deps integrate       # rerun on its own
+```
+
+The `integrate` service is a one-shot `spark-submit` of [jobs/integrate/run_all.py](jobs/integrate/run_all.py).
+It joins listings → neighbourhood polygons on `neighbourhood_key`, and both → census through the crosswalk
+(25 Airbnb neighbourhoods → 22 census neighborhoods). It audits every join from both sides, checks the name
+join against point-in-polygon, and writes these Iceberg tables to the Glue database `marts`:
+
+| Table | One row per | Answers |
+|---|---|---|
+| `listing_popularity` | listing (all 4,368), with neighbourhood + census features and its Q1 popularity tier | Q1 |
+| `popularity_comparison` | (variant, tier): top 25% of short-term listings vs the rest | Q1 |
+| `neighborhood_profile` | census neighborhood (22): listing concentration + demographics | Q2 |
+| `join_audit` | side of a join: rows that fail to join, and why | spec |
+
+It fails closed like `transform`. Check results go to `marts.dq_integrate_checks` and
+[docs/gold-summary.json](docs/gold-summary.json). Details: [docs/gold-layer.md](docs/gold-layer.md).
+
 ## Everyday commands
 
 ```bash
@@ -193,6 +217,7 @@ and returns a pandas DataFrame.
 | `Conflict. The container name … is already in use` | Another project uses a fixed container name. This repo's compose file sets no `container_name` for this reason. |
 | `port is already allocated` on 4566, 8888 or 4040 | Another Floci or Spark project is running. Stop it first; only one can run at a time. |
 | Athena check stays `QUEUED`/`RUNNING` | The Docker socket isn't available to Floci. Check the Docker Desktop setting above. |
+| `dependency failed to start: container …-floci-1 is unhealthy` | Floci was slow to restore its state after an unclean stop. The compose healthcheck now allows 180 s. If it still happens, run `docker compose logs floci` (look for `Listening on: http://0.0.0.0:4566`), then run `up` again. |
 | `service "bootstrap" didn't complete successfully` | Run `docker compose logs bootstrap`. Later steps and `spark-iceberg` wait for the bootstrap, so they don't start. |
 | `loadgen`/`extract`: `DocumentDB connection not ready ... No route to host` after a Docker restart | Floci restarts the RDS sidecar but not the DocumentDB one, and it still reports the old IP. Run `docker start floci-aws-docdb-airbnb-geo`. If its new IP differs from `aws docdb describe-db-clusters` (run in `spark-iceberg`), re-attach it at the reported IP: `docker network disconnect ds4300-project02_lakehouse_net floci-aws-docdb-airbnb-geo && docker network connect --ip <reported-ip> ds4300-project02_lakehouse_net floci-aws-docdb-airbnb-geo`. |
 | `CREATE TABLE` rejected by Glue | The database has no `LocationUri`. Create databases only through the bootstrap, or use `CREATE DATABASE … LOCATION 's3://warehouse/<db>'`. |
@@ -204,9 +229,12 @@ and returns a pandas DataFrame.
   by service name (`floci`, `spark-iceberg`).
 - The bootstrap runs in its own one-shot `bootstrap` service, not inside the `spark-iceberg`
   command, so the pipeline steps can wait for it to finish.
-- `docker-compose.yaml` adds the pipeline services `loadgen`, `extract` and `transform`,
+- `docker-compose.yaml` adds the pipeline services `loadgen`, `extract`, `transform` and `integrate`,
   chained with `depends_on: condition: service_completed_successfully`.
 - `docker-compose.yaml` adds the `smoke-test` service, in the `test` profile.
+- `docker-compose.yaml` overrides only the timing of Floci's healthcheck (`start_period: 180s`), keeping the image's
+  own test. After an unclean stop, Floci can take more than 70 s to restore its state, which is longer than the image's
+  roughly 35 s window, and `up` then failed with `container ... is unhealthy`.
 - The bootstrap creates the `landing` bucket and the `raw`, `staging` and `marts` databases.
 - `spark/log4j2.properties` is written for this repo. The reference's Dockerfile copies it but never shows it.
 - `spark/Dockerfile` leaves out the reference's Postgres JDBC jar (Spark never connects to Postgres:
@@ -216,16 +244,17 @@ and returns a pandas DataFrame.
 ## Layout
 
 ```
-docker-compose.yaml        platform + pipeline chain: bootstrap -> loadgen -> extract -> transform (+ smoke-test profile)
+docker-compose.yaml        platform + pipeline chain: bootstrap -> loadgen -> extract -> transform -> integrate (+ smoke-test profile)
 loadgen/                   source loader (load_sources.py) + bronze extract/load (extract_load.py)
 jobs/clean/                Step 4 Spark jobs: bronze -> staging Iceberg tables (run_all.py is the entry point)
+jobs/integrate/            Step 5 Spark job: staging -> marts curated Iceberg tables + join audit (run_all.py)
 jobs/lib/                  code shared by the Spark jobs: run plumbing + checks (pipeline.py), join keys (keys.py)
 .env.example               host-side AWS env vars (only if you install the AWS CLI on the host)
 init/                      idempotent bootstrap: buckets + Glue databases
 spark/                     Spark image: Dockerfile, catalog config, Jupyter launcher
 tests/smoke/               Phase 1 platform smoke test
 seeds/                     census sheet config + neighbourhood crosswalk (loaded into staging by Step 4)
-docs/                      source profile, source systems, baseline counts, bronze manifests, silver summary, Floci reference
+docs/                      source profile, source systems, baseline counts, bronze manifests, silver/gold summaries, Floci reference
 data/                      raw source files (gitignored)
-notebooks/                 Jupyter notebooks (mounted into spark-iceberg): step3_checks, step4_checks re-check each layer by hand
+notebooks/                 Jupyter notebooks (mounted into spark-iceberg): step3/4/5_checks re-check each layer by hand
 ```
