@@ -9,7 +9,7 @@ as each step is implemented. These are working notes, not the deck itself.
 | 2. Source systems | [step-2-source-systems.md](step-2-source-systems.md) |
 | 3. Bronze extract/load | [step-3-bronze.md](step-3-bronze.md) |
 | 4. Cleaning | [step-4-cleaning.md](step-4-cleaning.md) |
-| 5. Integration | `step-5-integration.md` |
+| 5. Integration | [step-5-integration.md](step-5-integration.md) |
 | 6. Validation | [step-6-validation.md](step-6-validation.md) |
 | 7. Athena serving | `step-7-athena.md` |
 

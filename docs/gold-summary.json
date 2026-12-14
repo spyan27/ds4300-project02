@@ -1,0 +1,597 @@
+{
+  "run_id": "33e1f47d-07cf-4afa-aec8-e55376e0c9eb",
+  "layer": "gold",
+  "database": "marts",
+  "clean_run_id": "003e0c53-1afa-47fe-9b50-2a3f68a3604b",
+  "started_at": "2026-12-14T03:58:15.845320+00:00",
+  "inputs": {
+    "staging.listings": 4368,
+    "staging.neighbourhoods": 26,
+    "staging.census_measures": 1450,
+    "staging.neighbourhood_crosswalk": 26
+  },
+  "q1_cutoffs": {
+    "population": 3416,
+    "number_of_reviews_ltm_p75": 24.0,
+    "reviews_per_month_p75": 2.88,
+    "top_quartile_listings": 885,
+    "top_quartile_min_reviews_ltm": 24,
+    "top_quartile_share": 0.2590749414519906,
+    "top_quartile_rpm_listings": 855,
+    "rpm_overlap_with_ltm": 0.7186440677966102
+  },
+  "join_audit": [
+    {
+      "join_step": 1,
+      "join_name": "listing_to_polygon",
+      "join_condition": "staging.listings.neighbourhood_key = staging.neighbourhoods.neighbourhood_key",
+      "side": "left",
+      "table_name": "staging.listings",
+      "rows_total": 4368,
+      "rows_matched": 4368,
+      "rows_unmatched": 0,
+      "unmatched_values": null,
+      "reason": null,
+      "all_unmatched_explained": true
+    },
+    {
+      "join_step": 1,
+      "join_name": "listing_to_polygon",
+      "join_condition": "staging.listings.neighbourhood_key = staging.neighbourhoods.neighbourhood_key",
+      "side": "right",
+      "table_name": "staging.neighbourhoods",
+      "rows_total": 26,
+      "rows_matched": 25,
+      "rows_unmatched": 1,
+      "unmatched_values": "harbor islands (1)",
+      "reason": "Boston Harbor Islands are park land with no residential housing: Inside Airbnb draws a polygon for them but no listing is located there, and BPDA's ACS tables have no Harbor Islands neighborhood (crosswalk match_type = unmapped)",
+      "all_unmatched_explained": true
+    },
+    {
+      "join_step": 2,
+      "join_name": "listing_to_crosswalk",
+      "join_condition": "staging.listings.neighbourhood_key = staging.neighbourhood_crosswalk.airbnb_neighbourhood_key",
+      "side": "left",
+      "table_name": "staging.listings",
+      "rows_total": 4368,
+      "rows_matched": 4368,
+      "rows_unmatched": 0,
+      "unmatched_values": null,
+      "reason": null,
+      "all_unmatched_explained": true
+    },
+    {
+      "join_step": 2,
+      "join_name": "listing_to_crosswalk",
+      "join_condition": "staging.listings.neighbourhood_key = staging.neighbourhood_crosswalk.airbnb_neighbourhood_key",
+      "side": "right",
+      "table_name": "staging.neighbourhood_crosswalk",
+      "rows_total": 26,
+      "rows_matched": 25,
+      "rows_unmatched": 1,
+      "unmatched_values": "harbor islands (1)",
+      "reason": "Boston Harbor Islands are park land with no residential housing: Inside Airbnb draws a polygon for them but no listing is located there, and BPDA's ACS tables have no Harbor Islands neighborhood (crosswalk match_type = unmapped)",
+      "all_unmatched_explained": true
+    },
+    {
+      "join_step": 3,
+      "join_name": "polygon_to_crosswalk",
+      "join_condition": "staging.neighbourhoods.neighbourhood_key = staging.neighbourhood_crosswalk.airbnb_neighbourhood_key",
+      "side": "left",
+      "table_name": "staging.neighbourhoods",
+      "rows_total": 26,
+      "rows_matched": 26,
+      "rows_unmatched": 0,
+      "unmatched_values": null,
+      "reason": null,
+      "all_unmatched_explained": true
+    },
+    {
+      "join_step": 3,
+      "join_name": "polygon_to_crosswalk",
+      "join_condition": "staging.neighbourhoods.neighbourhood_key = staging.neighbourhood_crosswalk.airbnb_neighbourhood_key",
+      "side": "right",
+      "table_name": "staging.neighbourhood_crosswalk",
+      "rows_total": 26,
+      "rows_matched": 26,
+      "rows_unmatched": 0,
+      "unmatched_values": null,
+      "reason": null,
+      "all_unmatched_explained": true
+    },
+    {
+      "join_step": 4,
+      "join_name": "crosswalk_to_census",
+      "join_condition": "staging.neighbourhood_crosswalk.census_neighborhood_key = staging.census_measures (geographies).geo_key",
+      "side": "left",
+      "table_name": "staging.neighbourhood_crosswalk",
+      "rows_total": 26,
+      "rows_matched": 25,
+      "rows_unmatched": 1,
+      "unmatched_values": "harbor islands (1)",
+      "reason": "Boston Harbor Islands are park land with no residential housing: Inside Airbnb draws a polygon for them but no listing is located there, and BPDA's ACS tables have no Harbor Islands neighborhood (crosswalk match_type = unmapped)",
+      "all_unmatched_explained": true
+    },
+    {
+      "join_step": 4,
+      "join_name": "crosswalk_to_census",
+      "join_condition": "staging.neighbourhood_crosswalk.census_neighborhood_key = staging.census_measures (geographies).geo_key",
+      "side": "right",
+      "table_name": "staging.census_measures (geographies)",
+      "rows_total": 25,
+      "rows_matched": 22,
+      "rows_unmatched": 3,
+      "unmatched_values": "boston (1), massachusetts (1), united states (1)",
+      "reason": "summary geography (city, state or country total), not a neighborhood: it has no Airbnb counterpart by design and is used only as a reference row",
+      "all_unmatched_explained": true
+    },
+    {
+      "join_step": 5,
+      "join_name": "listing_to_census_neighborhood",
+      "join_condition": "staging.listings (via crosswalk).census_neighborhood_key = staging.census_measures (neighborhoods).geo_key",
+      "side": "left",
+      "table_name": "staging.listings (via crosswalk)",
+      "rows_total": 4368,
+      "rows_matched": 4368,
+      "rows_unmatched": 0,
+      "unmatched_values": null,
+      "reason": null,
+      "all_unmatched_explained": true
+    },
+    {
+      "join_step": 5,
+      "join_name": "listing_to_census_neighborhood",
+      "join_condition": "staging.listings (via crosswalk).census_neighborhood_key = staging.census_measures (neighborhoods).geo_key",
+      "side": "right",
+      "table_name": "staging.census_measures (neighborhoods)",
+      "rows_total": 22,
+      "rows_matched": 22,
+      "rows_unmatched": 0,
+      "unmatched_values": null,
+      "reason": null,
+      "all_unmatched_explained": true
+    }
+  ],
+  "tables": {
+    "marts.listing_popularity": 4368,
+    "marts.neighborhood_profile": 22,
+    "marts.popularity_comparison": 6,
+    "marts.join_audit": 10
+  },
+  "checks": [
+    {
+      "dataset": "inputs",
+      "check_name": "single_clean_run_across_inputs",
+      "status": "pass",
+      "value": "1",
+      "expected": "1",
+      "detail": "listings=003e0c53, neighbourhoods=003e0c53, census_measures=003e0c53, neighbourhood_crosswalk=003e0c53"
+    },
+    {
+      "dataset": "inputs",
+      "check_name": "rows.staging.listings",
+      "status": "info",
+      "value": "4368",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "inputs",
+      "check_name": "rows.staging.neighbourhoods",
+      "status": "info",
+      "value": "26",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "inputs",
+      "check_name": "rows.staging.census_measures",
+      "status": "info",
+      "value": "1450",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "inputs",
+      "check_name": "rows.staging.neighbourhood_crosswalk",
+      "status": "info",
+      "value": "26",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "curated",
+      "check_name": "census.required_measures_missing",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "curated",
+      "check_name": "census.null_values_in_neighborhood_measures",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "curated",
+      "check_name": "census.wide_rows",
+      "status": "pass",
+      "value": "25",
+      "expected": "25",
+      "detail": "22 neighborhoods + Boston, Massachusetts, US"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "1.listing_to_polygon.left_unmatched",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "staging.listings"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "1.listing_to_polygon.right_unmatched",
+      "status": "info",
+      "value": "1",
+      "expected": null,
+      "detail": "staging.neighbourhoods: harbor islands (1)"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "2.listing_to_crosswalk.left_unmatched",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "staging.listings"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "2.listing_to_crosswalk.right_unmatched",
+      "status": "info",
+      "value": "1",
+      "expected": null,
+      "detail": "staging.neighbourhood_crosswalk: harbor islands (1)"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "3.polygon_to_crosswalk.left_unmatched",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "staging.neighbourhoods"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "3.polygon_to_crosswalk.right_unmatched",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "staging.neighbourhood_crosswalk"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "4.crosswalk_to_census.left_unmatched",
+      "status": "info",
+      "value": "1",
+      "expected": null,
+      "detail": "staging.neighbourhood_crosswalk: harbor islands (1)"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "4.crosswalk_to_census.right_unmatched",
+      "status": "info",
+      "value": "3",
+      "expected": null,
+      "detail": "staging.census_measures (geographies): boston (1), massachusetts (1), united states (1)"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "5.listing_to_census_neighborhood.left_unmatched",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "staging.listings (via crosswalk)"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "5.listing_to_census_neighborhood.right_unmatched",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "staging.census_measures (neighborhoods)"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "rollup.downtown",
+      "status": "info",
+      "value": "3",
+      "expected": null,
+      "detail": "Chinatown, Downtown, Leather District"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "rollup.south end",
+      "status": "info",
+      "value": "2",
+      "expected": null,
+      "detail": "Bay Village, South End"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "pip.agreement_with_neighbourhood_name",
+      "status": "pass",
+      "value": "4368/4368 (100.00%)",
+      "expected": ">= 99%",
+      "detail": "share of listings whose point lies in the polygon of the neighbourhood they name"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "pip.point_outside_every_polygon",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "Inside Airbnb moves each point up to ~150 m for host privacy, so points near the shoreline or the city edge can land outside every polygon"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "pip.point_in_a_different_polygon",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "same location jitter, for points near a neighbourhood boundary"
+    },
+    {
+      "dataset": "joins",
+      "check_name": "pip.point_on_shared_boundary",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "curated",
+      "check_name": "q1.population_short_term_listings",
+      "status": "info",
+      "value": "3416",
+      "expected": null,
+      "detail": "is_short_term and not is_duplicate_copy"
+    },
+    {
+      "dataset": "curated",
+      "check_name": "q1.reviews_ltm_cutoff_p75",
+      "status": "info",
+      "value": "24.0",
+      "expected": null,
+      "detail": "top tier = number_of_reviews_ltm >= cutoff"
+    },
+    {
+      "dataset": "curated",
+      "check_name": "q1.top_quartile_share",
+      "status": "pass",
+      "value": "885 (25.9%)",
+      "expected": "20%-30%",
+      "detail": "above 25% only because of ties at the cutoff"
+    },
+    {
+      "dataset": "curated",
+      "check_name": "q1.reviews_per_month_cutoff_p75",
+      "status": "info",
+      "value": "2.88",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "curated",
+      "check_name": "q1.rpm_top_quartile_overlap_with_ltm",
+      "status": "info",
+      "value": "71.9%",
+      "expected": null,
+      "detail": "robustness check"
+    },
+    {
+      "dataset": "listing_popularity",
+      "check_name": "duplicate_keys",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": "key = ['listing_id']"
+    },
+    {
+      "dataset": "listing_popularity",
+      "check_name": "null_listing_id",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listing_popularity",
+      "check_name": "null_neighbourhood_key",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listing_popularity",
+      "check_name": "null_census_neighborhood_key",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "neighborhood_profile",
+      "check_name": "duplicate_keys",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": "key = ['census_neighborhood_key']"
+    },
+    {
+      "dataset": "neighborhood_profile",
+      "check_name": "null_census_neighborhood_key",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "popularity_comparison",
+      "check_name": "duplicate_keys",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": "key = ['variant', 'popularity_tier']"
+    },
+    {
+      "dataset": "popularity_comparison",
+      "check_name": "null_variant",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "popularity_comparison",
+      "check_name": "null_popularity_tier",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "join_audit",
+      "check_name": "duplicate_keys",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": "key = ['join_step', 'side']"
+    },
+    {
+      "dataset": "join_audit",
+      "check_name": "null_join_step",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "join_audit",
+      "check_name": "null_side",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listing_popularity",
+      "check_name": "rows_vs_staging_listings",
+      "status": "pass",
+      "value": "4368",
+      "expected": "4368",
+      "detail": "no listing dropped; filters are flags"
+    },
+    {
+      "dataset": "neighborhood_profile",
+      "check_name": "rows_vs_census_neighborhoods",
+      "status": "pass",
+      "value": "22",
+      "expected": "22",
+      "detail": null
+    },
+    {
+      "dataset": "neighborhood_profile",
+      "check_name": "sum_listings_vs_supply",
+      "status": "pass",
+      "value": "4367",
+      "expected": "4367",
+      "detail": "all listings minus the exact-duplicate copy"
+    },
+    {
+      "dataset": "neighborhood_profile",
+      "check_name": "sum_area_vs_mapped_polygons",
+      "status": "pass",
+      "value": "123.3509",
+      "expected": "123.3509",
+      "detail": "all polygons except Harbor Islands"
+    },
+    {
+      "dataset": "neighborhood_profile",
+      "check_name": "neighborhoods_without_listings",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "neighborhood_profile",
+      "check_name": "sum_total_population",
+      "status": "info",
+      "value": "683855",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "popularity_comparison",
+      "check_name": "primary_listings_vs_population",
+      "status": "pass",
+      "value": "3416",
+      "expected": "3416",
+      "detail": null
+    },
+    {
+      "dataset": "popularity_comparison",
+      "check_name": "rows",
+      "status": "pass",
+      "value": "6",
+      "expected": "6",
+      "detail": "variants x {top_25, rest}"
+    },
+    {
+      "dataset": "join_audit",
+      "check_name": "sides_with_unexplained_unmatched_rows",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.listing_popularity",
+      "status": "pass",
+      "value": "4368",
+      "expected": "4368",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.neighborhood_profile",
+      "status": "pass",
+      "value": "22",
+      "expected": "22",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.popularity_comparison",
+      "status": "pass",
+      "value": "6",
+      "expected": "6",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.join_audit",
+      "status": "pass",
+      "value": "10",
+      "expected": "10",
+      "detail": null
+    }
+  ],
+  "finished_at": "2026-12-14T03:59:47.608450+00:00",
+  "status": "succeeded"
+}

@@ -5,7 +5,7 @@
 # Long-running services: floci (AWS emulator) and spark-iceberg (JupyterLab).
 # One-shot services run in this order, each only after the previous one exits 0:
 #
-#   floci (healthy) -> bootstrap -> loadgen -> extract -> transform
+#   floci (healthy) -> bootstrap -> loadgen -> extract -> transform -> integrate
 #                          \-> spark-iceberg
 #
 # If a step exits non-zero, the steps after it do not start. Every step is safe
@@ -38,8 +38,19 @@ services:
       - AWS_DEFAULT_REGION=us-east-1
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock   # Athena + RDS + DocumentDB sidecars
-    # No healthcheck override: the image ships its own. It has no curl,
-    # so a curl-based healthcheck can never pass.
+    # Same test as the image's own healthcheck (the image has no curl, so a
+    # curl-based test can never pass); only the timing is overridden. The image
+    # allows ~35 s (10 s start period + 5 retries x 5 s), but after an unclean
+    # stop Floci can take over 70 s to restore hybrid state and listen on 4566,
+    # and `up` then fails with "container ... is unhealthy". Failures inside
+    # start_period don't count, and the first success marks it healthy at once.
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 180s
+      start_interval: 2s
 
   # ---- Lake bootstrap: S3 buckets + Glue databases. Idempotent; exits. ----
   # Its own service (not part of spark-iceberg's command) so later steps can
@@ -137,6 +148,25 @@ services:
     environment:
       <<: *aws-env
       BRONZE_DATE: ${BRONZE_DATE:-}
+
+  # ---- Step 5: integrate silver -> gold (Glue database `marts`, Iceberg). One-shot. ----
+  # Joins listings, neighbourhood polygons and census on their normalized keys,
+  # audits every join from both sides, and builds the curated tables for the two
+  # business questions. Same fail-closed pattern as transform: checks first, then write.
+  # Writes docs/gold-summary.json. See docs/gold-layer.md.
+  integrate:
+    build: spark/                          # same image as spark-iceberg (cached layers)
+    command: ["spark-submit", "/home/iceberg/jobs/integrate/run_all.py"]
+    networks:
+      lakehouse_net:
+    depends_on:
+      transform:
+        condition: service_completed_successfully
+    volumes:
+      - ./jobs:/home/iceberg/jobs:ro
+      - ./docs:/out                        # writes gold-summary.json
+    environment:
+      <<: *aws-env
 
   # ---- Phase 1 platform check. Not started by `up` (profile). ----
   # Run with:  docker compose run --rm smoke-test
