@@ -1,0 +1,69 @@
+{
+  "manifest_version": 1,
+  "dataset": "census",
+  "layer": "bronze",
+  "run_id": "259eb4a9-12f7-47a8-80c1-a9fa6574df6c",
+  "load_date": "2026-12-14",
+  "location": "s3://landing/raw/census/2026-12-14/",
+  "source": {
+    "system": "Amazon S3",
+    "location": "s3://census-source/bpda/neighborhood-demographics/acs-2015-2019/2015-2019_neighborhood_tables_2021.12.21.xlsm",
+    "etag": "265c924fc8a7a47017e56fa320f919cf",
+    "last_modified": "2026-12-10T23:33:09+00:00",
+    "metadata": {
+      "acs-vintage": "2015-2019",
+      "publisher": "BPDA (Analyze Boston)",
+      "sha256": "2ea7ee41d26caebe34d1822fdc7637767541c2cb06556dc904b98893426deb38"
+    },
+    "method": "S3 GetObject, re-uploaded byte for byte"
+  },
+  "extract_started_at": "2026-12-14T02:31:11.357669Z",
+  "extract_finished_at": "2026-12-14T02:31:11.366507Z",
+  "loaded_at": "2026-12-14T02:31:11.462894Z",
+  "format": "xlsm",
+  "transformation": "none",
+  "files": [
+    {
+      "name": "2015-2019_neighborhood_tables_2021.12.21.xlsm",
+      "key": "raw/census/2026-12-14/2015-2019_neighborhood_tables_2021.12.21.xlsm",
+      "uri": "s3://landing/raw/census/2026-12-14/2015-2019_neighborhood_tables_2021.12.21.xlsm",
+      "content_type": "application/vnd.ms-excel.sheet.macroEnabled.12",
+      "bytes": 158232,
+      "sha256": "2ea7ee41d26caebe34d1822fdc7637767541c2cb06556dc904b98893426deb38",
+      "etag": "265c924fc8a7a47017e56fa320f919cf",
+      "record_count": 9031
+    }
+  ],
+  "counts": {
+    "source_at_extract": {
+      "objects": 1,
+      "bytes": 158232,
+      "sha256": "2ea7ee41d26caebe34d1822fdc7637767541c2cb06556dc904b98893426deb38",
+      "sheets": 23,
+      "non_empty_cells": 9031
+    },
+    "landed": {
+      "objects": 1,
+      "bytes": 158232,
+      "sha256": "2ea7ee41d26caebe34d1822fdc7637767541c2cb06556dc904b98893426deb38",
+      "sheets": 23,
+      "non_empty_cells": 9031
+    },
+    "baseline": {
+      "objects": 1,
+      "bytes": 158232,
+      "sha256": "2ea7ee41d26caebe34d1822fdc7637767541c2cb06556dc904b98893426deb38",
+      "sheets": 23,
+      "non_empty_cells": 9031
+    },
+    "baseline_measured_at": "2026-12-14T02:30:53Z"
+  },
+  "checks": {
+    "landed_matches_source": true,
+    "landed_matches_baseline": true
+  },
+  "replaced_run": {
+    "run_id": "75e80ad1-5b29-4225-acc4-5b87886897a4",
+    "loaded_at": "2026-12-14T02:31:02.002292Z"
+  }
+}

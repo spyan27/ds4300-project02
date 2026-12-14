@@ -1,0 +1,59 @@
+{
+  "manifest_version": 1,
+  "dataset": "listings",
+  "layer": "bronze",
+  "run_id": "259eb4a9-12f7-47a8-80c1-a9fa6574df6c",
+  "load_date": "2026-12-14",
+  "location": "s3://landing/raw/listings/2026-12-14/",
+  "source": {
+    "system": "Amazon RDS for PostgreSQL",
+    "location": "rds:airbnb-db/airbnb/public.listings",
+    "endpoint": "172.18.0.2:7001",
+    "user": "etluser",
+    "query": "SELECT * FROM listings ORDER BY id",
+    "method": "COPY ... TO STDOUT WITH (FORMAT csv, HEADER true) in a read-only REPEATABLE READ transaction"
+  },
+  "extract_started_at": "2026-12-14T02:31:11.051890Z",
+  "extract_finished_at": "2026-12-14T02:31:11.077473Z",
+  "loaded_at": "2026-12-14T02:31:11.127009Z",
+  "format": "csv",
+  "transformation": "none",
+  "files": [
+    {
+      "name": "listings.csv",
+      "key": "raw/listings/2026-12-14/listings.csv",
+      "uri": "s3://landing/raw/listings/2026-12-14/listings.csv",
+      "content_type": "text/csv; charset=utf-8",
+      "bytes": 823702,
+      "sha256": "bf0a3f8cbc4279cb52ca16315801c593d6f84425c323825e21253a9e32cc9dcc",
+      "etag": "ad1fc787907635c6436fe7f7fb72d750",
+      "record_count": 4368
+    }
+  ],
+  "counts": {
+    "source_at_extract": {
+      "rows": 4368,
+      "distinct_ids": 4368,
+      "max_id": 1777541222885470638
+    },
+    "landed": {
+      "rows": 4368,
+      "distinct_ids": 4368,
+      "max_id": 1777541222885470638
+    },
+    "baseline": {
+      "rows": 4368,
+      "distinct_ids": 4368,
+      "max_id": 1777541222885470638
+    },
+    "baseline_measured_at": "2026-12-14T02:30:53Z"
+  },
+  "checks": {
+    "landed_matches_source": true,
+    "landed_matches_baseline": true
+  },
+  "replaced_run": {
+    "run_id": "75e80ad1-5b29-4225-acc4-5b87886897a4",
+    "loaded_at": "2026-12-14T02:31:01.708258Z"
+  }
+}

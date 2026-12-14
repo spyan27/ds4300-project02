@@ -31,3 +31,30 @@ services:
       - AWS_DEFAULT_REGION=us-east-1
       - AWS_ENDPOINT_URL=http://floci:4566
       - RELOAD=${RELOAD:-0}
+
+  # Step 3, bronze extract + load. Not started by `up` (profile). Run with:
+  #   docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm extract
+  # Extracts each dataset from its source system (read-only etluser) into
+  # s3://landing/raw/<dataset>/<YYYY-MM-DD>/ with a _manifest.json, and checks the
+  # counts against docs/source-baseline.json. Rerunning on the same day replaces
+  # that day's folder, so data is never duplicated. See docs/bronze-layer.md.
+  extract:
+    build: loadgen/                        # same image as loadgen
+    profiles: ["extract"]
+    init: true
+    command: ["python", "-u", "extract_load.py"]
+    networks:
+      lakehouse_net:
+    depends_on:
+      floci:
+        condition: service_healthy
+    volumes:
+      - ./docs:/out                        # reads source-baseline.json, writes bronze-manifests/
+    environment:
+      - AWS_ACCESS_KEY_ID=000000000000
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_REGION=us-east-1
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://floci:4566
+      - LOAD_DATE=${LOAD_DATE:-}
+      - DATASETS=${DATASETS:-listings,neighbourhoods,census}

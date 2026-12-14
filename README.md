@@ -4,8 +4,11 @@ ELT lakehouse for Boston Airbnb listings joined to neighborhood census data.
 All AWS services (S3, Glue Data Catalog, Athena) are emulated locally by
 [Floci](https://floci.io). Spark and Iceberg do the compute.
 
+- [docs/project-spec.md](docs/project-spec.md): assignment spec and per-step checklists
+- [docs/report-notes/](docs/report-notes/): per-step notes for the final report deck
 - [docs/source-profile.md](docs/source-profile.md): Phase 0 source profiling (layouts, data-quality rules)
 - [docs/source-systems.md](docs/source-systems.md): where each dataset is loaded, why, and its baseline counts
+- [docs/bronze-layer.md](docs/bronze-layer.md): Step 3 extract + load into `s3://landing/raw/`, manifests, rerun safety
 - [floci-lakehouse-config-reference.md](floci-lakehouse-config-reference.md): the platform spec this setup is copied from
 
 ## Prerequisites
@@ -83,6 +86,27 @@ differs from the files, the container exits non-zero. Counts are written to
 [docs/source-baseline.json](docs/source-baseline.json). The loader is safe to rerun; `RELOAD=1` reloads every source.
 Reasons for each system: [docs/source-systems.md](docs/source-systems.md).
 
+## Bronze layer (extract + load)
+
+```bash
+docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm extract
+```
+
+The `extract` service copies each dataset, untransformed, from its source system to
+`s3://landing/raw/<dataset>/<YYYY-MM-DD>/`:
+
+| Dataset | Landed as |
+|---|---|
+| listings | `listings.csv` (Postgres `COPY` output) |
+| neighbourhoods | `neighbourhoods.ndjson` (one document per line) |
+| census | the `.xlsm`, byte for byte |
+
+Each folder gets a `_manifest.json` with the source system, extract times, files,
+checksums and counts. A local copy goes in [docs/bronze-manifests/](docs/bronze-manifests/).
+The landed counts are checked against [docs/source-baseline.json](docs/source-baseline.json),
+and the job exits non-zero on any mismatch. A rerun on the same day replaces that
+day's folder, so data is never duplicated. Details: [docs/bronze-layer.md](docs/bronze-layer.md).
+
 ## Everyday commands
 
 ```bash
@@ -115,6 +139,7 @@ and returns a pandas DataFrame.
 | `port is already allocated` on 4566, 8888 or 4040 | Another Floci or Spark project is running. Stop it first; only one can run at a time. |
 | Athena check stays `QUEUED`/`RUNNING` | The Docker socket isn't available to Floci. Check the Docker Desktop setting above. |
 | `spark-iceberg` exits right after starting | The bootstrap failed. Run `docker compose logs spark-iceberg`. |
+| `loadgen`/`extract`: `DocumentDB connection not ready ... No route to host` after a Docker restart | Floci restarts the RDS sidecar but not the DocumentDB one, and it still reports the old IP. Run `docker start floci-aws-docdb-airbnb-geo`. If its new IP differs from `aws docdb describe-db-clusters` (run in `spark-iceberg`), re-attach it at the reported IP: `docker network disconnect ds4300-project02_lakehouse_net floci-aws-docdb-airbnb-geo && docker network connect --ip <reported-ip> ds4300-project02_lakehouse_net floci-aws-docdb-airbnb-geo`. |
 | `CREATE TABLE` rejected by Glue | The database has no `LocationUri`. Create databases only through the bootstrap, or use `CREATE DATABASE … LOCATION 's3://warehouse/<db>'`. |
 
 ## Differences from the reference
@@ -130,8 +155,8 @@ and returns a pandas DataFrame.
 
 ```
 docker-compose.yaml        floci + spark-iceberg (+ smoke-test profile)
-compose-sources.yaml       overlay: loadgen (source systems + baseline counts)
-loadgen/                   source loader: RDS Postgres, DocumentDB, S3
+compose-sources.yaml       overlay: loadgen (source systems + baseline counts), extract (bronze, profile)
+loadgen/                   source loader (load_sources.py) + bronze extract/load (extract_load.py)
 .env.example               host-side AWS env vars (only if you install the AWS CLI on the host)
 init/                      idempotent bootstrap: buckets + Glue databases
 spark/                     Spark image: Dockerfile, catalog config, Jupyter launcher

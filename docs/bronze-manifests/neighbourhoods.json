@@ -1,0 +1,56 @@
+{
+  "manifest_version": 1,
+  "dataset": "neighbourhoods",
+  "layer": "bronze",
+  "run_id": "259eb4a9-12f7-47a8-80c1-a9fa6574df6c",
+  "load_date": "2026-12-14",
+  "location": "s3://landing/raw/neighbourhoods/2026-12-14/",
+  "source": {
+    "system": "Amazon DocumentDB",
+    "location": "docdb:airbnb-geo/airbnb.neighbourhoods",
+    "endpoint": "172.18.0.6:27017",
+    "user": "etluser",
+    "query": "find({}).sort({_id: 1})",
+    "method": "pymongo cursor, one document per line as relaxed Extended JSON"
+  },
+  "extract_started_at": "2026-12-14T02:31:11.180987Z",
+  "extract_finished_at": "2026-12-14T02:31:11.245954Z",
+  "loaded_at": "2026-12-14T02:31:11.286291Z",
+  "format": "ndjson",
+  "transformation": "none",
+  "files": [
+    {
+      "name": "neighbourhoods.ndjson",
+      "key": "raw/neighbourhoods/2026-12-14/neighbourhoods.ndjson",
+      "uri": "s3://landing/raw/neighbourhoods/2026-12-14/neighbourhoods.ndjson",
+      "content_type": "application/x-ndjson",
+      "bytes": 804965,
+      "sha256": "55e0b33310f1a82b89e638fe50b8a817e320adffa15b3e7e024101cba7b4aab5",
+      "etag": "dcfdb5e0e269cf0d8bfeaff4cabb40a3",
+      "record_count": 26
+    }
+  ],
+  "counts": {
+    "source_at_extract": {
+      "documents": 26,
+      "distinct_names": 26
+    },
+    "landed": {
+      "documents": 26,
+      "distinct_names": 26
+    },
+    "baseline": {
+      "documents": 26,
+      "distinct_names": 26
+    },
+    "baseline_measured_at": "2026-12-14T02:30:53Z"
+  },
+  "checks": {
+    "landed_matches_source": true,
+    "landed_matches_baseline": true
+  },
+  "replaced_run": {
+    "run_id": "75e80ad1-5b29-4225-acc4-5b87886897a4",
+    "loaded_at": "2026-12-14T02:31:01.872004Z"
+  }
+}
