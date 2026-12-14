@@ -11,7 +11,7 @@ Geometry repair and area run on the driver with shapely/pyproj (26 rows):
 import json
 
 from pyproj import Transformer
-from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import (ArrayType, BooleanType, DoubleType, IntegerType, StringType,
                                StructField, StructType)
@@ -20,7 +20,9 @@ from shapely.geometry import MultiPolygon, shape
 from shapely.ops import transform, unary_union
 from shapely.validation import explain_validity, make_valid
 
-from common import (Bronze, Checks, RunContext, blank_to_null, normalize_key, with_lineage)
+from common import Bronze, blank_to_null, with_lineage
+from lib.keys import normalize_key
+from lib.pipeline import Checks, RunContext
 
 DS = "neighbourhoods"
 FILE = "neighbourhoods.ndjson"

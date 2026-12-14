@@ -18,7 +18,9 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import (BooleanType, DoubleType, IntegerType, StringType, StructField,
                                StructType)
 
-from common import (Bronze, Checks, RunContext, normalize_key, normalize_key_py, with_lineage)
+from common import Bronze, with_lineage
+from lib.keys import normalize_key, normalize_key_py
+from lib.pipeline import Checks, RunContext
 
 DS = "census"
 SUMMARY_GEOS = {"united states": "country", "massachusetts": "state", "boston": "city"}

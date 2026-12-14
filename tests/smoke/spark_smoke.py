@@ -33,7 +33,8 @@ row = spark.sql("SELECT count(*) AS n, max(id) AS m FROM raw.smoke_test").first(
 check("3 Spark Iceberg create/insert/read raw.smoke_test",
       row.n == 3 and row.m == BIG_ID, f"(rows={row.n}, max_id={row.m})")
 
-# --- 4. What dbt-spark will do: schema DDL with no LOCATION + create-or-replace CTAS
+# --- 4. DDL the pipeline relies on: schema DDL with no LOCATION + create-or-replace CTAS
+# (the clean/integrate jobs write with DataFrame writeTo(...).createOrReplace())
 spark.sql("CREATE SCHEMA IF NOT EXISTS staging")  # must be a no-op on the pre-created db
 spark.sql("""
     CREATE OR REPLACE TABLE staging.smoke_test
@@ -41,7 +42,7 @@ spark.sql("""
     AS SELECT id, upper(label) AS label FROM raw.smoke_test
 """)
 n = spark.table("staging.smoke_test").count()
-check("4 dbt-style DDL: CREATE SCHEMA IF NOT EXISTS + CREATE OR REPLACE ... AS SELECT in staging",
+check("4 create-or-replace DDL: CREATE SCHEMA IF NOT EXISTS + CREATE OR REPLACE ... AS SELECT in staging",
       n == 3, f"(rows={n})")
 
 # --- 5. Raw files through S3A in the landing bucket ------------------------
