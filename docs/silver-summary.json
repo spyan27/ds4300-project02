@@ -1,0 +1,1060 @@
+{
+  "run_id": "d3969ed2-1ed5-43c7-adfc-b32995d55fe2",
+  "layer": "silver",
+  "database": "staging",
+  "started_at": "2026-12-14T03:01:43.767913+00:00",
+  "bronze_inputs": {
+    "listings": {
+      "load_date": "2026-12-14",
+      "run_id": "259eb4a9-12f7-47a8-80c1-a9fa6574df6c",
+      "files": [
+        {
+          "name": "listings.csv",
+          "sha256": "bf0a3f8cbc4279cb52ca16315801c593d6f84425c323825e21253a9e32cc9dcc"
+        }
+      ],
+      "landed_counts": {
+        "rows": 4368,
+        "distinct_ids": 4368,
+        "max_id": 1777541222885470638
+      }
+    },
+    "neighbourhoods": {
+      "load_date": "2026-12-14",
+      "run_id": "259eb4a9-12f7-47a8-80c1-a9fa6574df6c",
+      "files": [
+        {
+          "name": "neighbourhoods.ndjson",
+          "sha256": "55e0b33310f1a82b89e638fe50b8a817e320adffa15b3e7e024101cba7b4aab5"
+        }
+      ],
+      "landed_counts": {
+        "documents": 26,
+        "distinct_names": 26
+      }
+    },
+    "census": {
+      "load_date": "2026-12-14",
+      "run_id": "259eb4a9-12f7-47a8-80c1-a9fa6574df6c",
+      "files": [
+        {
+          "name": "2015-2019_neighborhood_tables_2021.12.21.xlsm",
+          "sha256": "2ea7ee41d26caebe34d1822fdc7637767541c2cb06556dc904b98893426deb38"
+        }
+      ],
+      "landed_counts": {
+        "objects": 1,
+        "bytes": 158232,
+        "sha256": "2ea7ee41d26caebe34d1822fdc7637767541c2cb06556dc904b98893426deb38",
+        "sheets": 23,
+        "non_empty_cells": 9031
+      }
+    }
+  },
+  "tables": {
+    "staging.listings": 4368,
+    "staging.neighbourhoods": 26,
+    "staging.neighbourhood_rings": 44,
+    "staging.neighbourhood_points": 32295,
+    "staging.census_cells": 9086,
+    "staging.census_measures": 1450,
+    "staging.neighbourhood_crosswalk": 26,
+    "staging.census_sheet_config": 4
+  },
+  "checks": [
+    {
+      "dataset": "listings",
+      "check_name": "unexpected_columns_dropped",
+      "status": "info",
+      "value": "none",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "raw_rows_vs_bronze_manifest",
+      "status": "pass",
+      "value": "4368",
+      "expected": "4368",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.id",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.host_id",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.host_profile_id",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.latitude",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.longitude",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.price",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.minimum_nights",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.number_of_reviews",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.last_review",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.reviews_per_month",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.calculated_host_listings_count",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.availability_365",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "cast_failures.number_of_reviews_ltm",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "neighbourhood_group_non_null",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "column dropped"
+    },
+    {
+      "dataset": "listings",
+      "check_name": "clean_rows_vs_raw_rows",
+      "status": "pass",
+      "value": "4368",
+      "expected": "4368",
+      "detail": "no listing is removed"
+    },
+    {
+      "dataset": "listings",
+      "check_name": "duplicate_listing_ids",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "null_listing_ids",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "null_neighbourhood_keys",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "unknown_room_type",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": "allowed: ['Entire home/apt', 'Private room', 'Hotel room', 'Shared room']"
+    },
+    {
+      "dataset": "listings",
+      "check_name": "invalid_availability_365",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "non_positive_price",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "out_of_bounds_coordinates",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "reviews_ltm_gt_total",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "has_reviews_vs_last_review_mismatch",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "distinct_neighbourhoods",
+      "status": "info",
+      "value": "25",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "nulls.price",
+      "status": "info",
+      "value": "882",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "nulls.minimum_nights",
+      "status": "info",
+      "value": "39",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "nulls.last_review",
+      "status": "info",
+      "value": "789",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "nulls.reviews_per_month",
+      "status": "info",
+      "value": "789",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "nulls.license_raw",
+      "status": "info",
+      "value": "1212",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "nulls.host_profile_id",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "flag.is_short_term",
+      "status": "info",
+      "value": "3416",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "flag.is_inactive",
+      "status": "info",
+      "value": "483",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "flag.is_multi_listing_host",
+      "status": "info",
+      "value": "3472",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "flag.is_price_outlier",
+      "status": "info",
+      "value": "6",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "license_status.exempt",
+      "status": "info",
+      "value": "545",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "license_status.missing",
+      "status": "info",
+      "value": "1212",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "license_status.other",
+      "status": "info",
+      "value": "41",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "license_status.str",
+      "status": "info",
+      "value": "2570",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "license_exempt_reason.furnished_institutional_business",
+      "status": "info",
+      "value": "119",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "license_exempt_reason.hospital_contract",
+      "status": "info",
+      "value": "78",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "license_exempt_reason.hotel_motel",
+      "status": "info",
+      "value": "348",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "str_license_not_in_STR-######_format",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "str_licenses_reformatted",
+      "status": "info",
+      "value": "86",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "duplicates.exact_groups",
+      "status": "info",
+      "value": "1",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "duplicates.exact_rows_flagged",
+      "status": "info",
+      "value": "2",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "duplicates.exact_copies_flagged",
+      "status": "info",
+      "value": "1",
+      "expected": null,
+      "detail": "is_duplicate_copy = true; downstream may exclude these"
+    },
+    {
+      "dataset": "listings",
+      "check_name": "duplicates.possible_groups",
+      "status": "info",
+      "value": "59",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "duplicates.possible_rows_flagged",
+      "status": "info",
+      "value": "168",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "listings",
+      "check_name": "duplicates.removed",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "flag only, by design"
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "raw_documents_vs_bronze_manifest",
+      "status": "pass",
+      "value": "26",
+      "expected": "26",
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "non_multipolygon_features",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": "the schema expects Feature/MultiPolygon; extend it if a snapshot adds Polygon"
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "neighbourhood_group_non_null",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": "column dropped"
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "clean_rows_vs_raw_documents",
+      "status": "pass",
+      "value": "26",
+      "expected": "26",
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "duplicate_neighbourhood_keys",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "null_neighbourhood_keys",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "child.polygons_vs_source_arrays",
+      "status": "pass",
+      "value": "43",
+      "expected": "43",
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "child.rings_vs_source_arrays",
+      "status": "pass",
+      "value": "44",
+      "expected": "44",
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "child.points_vs_source_arrays",
+      "status": "pass",
+      "value": "32295",
+      "expected": "32295",
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "child.ring_point_counts_sum_to_points",
+      "status": "pass",
+      "value": "32295",
+      "expected": "32295",
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "child.points_not_2d",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "child.unclosed_rings",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "geometry.invalid_before_repair",
+      "status": "info",
+      "value": "4",
+      "expected": null,
+      "detail": "Beacon Hill, Downtown, East Boston, Hyde Park"
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "geometry.missing_after_repair",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "geometry.total_area_km2",
+      "status": "info",
+      "value": "126.69",
+      "expected": null,
+      "detail": "before repair 126.69"
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "geometry.area_change_m2.beacon hill",
+      "status": "info",
+      "value": "-0.0",
+      "expected": null,
+      "detail": "Self-intersection[-71.0631999542177 42.357708944533]"
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "geometry.area_change_m2.downtown",
+      "status": "info",
+      "value": "0.0",
+      "expected": null,
+      "detail": "Self-intersection[-71.0631999542177 42.357708944533]"
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "geometry.area_change_m2.east boston",
+      "status": "info",
+      "value": "0.0",
+      "expected": null,
+      "detail": "Ring Self-intersection[-71.000695 42.36464]"
+    },
+    {
+      "dataset": "neighbourhoods",
+      "check_name": "geometry.area_change_m2.hyde park",
+      "status": "info",
+      "value": "0.0",
+      "expected": null,
+      "detail": "Ring Self-intersection[-71.125767 42.272307]"
+    },
+    {
+      "dataset": "census",
+      "check_name": "sheets_vs_bronze_manifest",
+      "status": "pass",
+      "value": "23",
+      "expected": "23",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "cells_vs_bronze_manifest",
+      "status": "pass",
+      "value": "9031",
+      "expected": "9031",
+      "detail": "non-empty cells, excluding merged-range fills"
+    },
+    {
+      "dataset": "census",
+      "check_name": "cells.merged_fills_added",
+      "status": "info",
+      "value": "55",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "cells.duplicate_positions",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "empty_header_labels.age",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "non_numeric_values.age",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures_per_geo.age",
+      "status": "info",
+      "value": "14",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "empty_header_labels.geographic_mobility",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "non_numeric_values.geographic_mobility",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures_per_geo.geographic_mobility",
+      "status": "info",
+      "value": "11",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "empty_header_labels.household_income",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "non_numeric_values.household_income",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures_per_geo.household_income",
+      "status": "info",
+      "value": "18",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "empty_header_labels.vacancy_rates",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "non_numeric_values.vacancy_rates",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures_per_geo.vacancy_rates",
+      "status": "info",
+      "value": "15",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures.rows_vs_geos_x_measures",
+      "status": "pass",
+      "value": "1450",
+      "expected": "1450",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures.rows",
+      "status": "info",
+      "value": "1450",
+      "expected": null,
+      "detail": "profile simulation: 1,450"
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures.topics",
+      "status": "pass",
+      "value": "4",
+      "expected": "4",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures.duplicate_keys",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": "key = (topic, geo_key, measure_key)"
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures.null_geo_names",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures.null_values",
+      "status": "info",
+      "value": "0",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures.same_geographies_on_every_sheet",
+      "status": "pass",
+      "value": "True",
+      "expected": "True",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures.neighborhood_geographies",
+      "status": "pass",
+      "value": "22",
+      "expected": "22",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures.summary_geographies",
+      "status": "pass",
+      "value": "3",
+      "expected": "3",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "measures.percent_outside_0_1",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": "shares are fractions, not 0-100"
+    },
+    {
+      "dataset": "census",
+      "check_name": "reconcile.age.total_population",
+      "status": "pass",
+      "value": "683,855 vs Boston 684,379 (-0.08%)",
+      "expected": "within \u00b10.5%",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "reconcile.vacancy_rates.total_housing_units",
+      "status": "pass",
+      "value": "294,406 vs Boston 294,418 (-0.00%)",
+      "expected": "within \u00b10.5%",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "reconcile.vacancy_rates.vacant_units",
+      "status": "pass",
+      "value": "24,896 vs Boston 24,896 (+0.00%)",
+      "expected": "within \u00b10.5%",
+      "detail": null
+    },
+    {
+      "dataset": "census",
+      "check_name": "reconcile.geographic_mobility.total",
+      "status": "pass",
+      "value": "676,246 vs Boston 676,770 (-0.08%)",
+      "expected": "within \u00b10.5%",
+      "detail": null
+    },
+    {
+      "dataset": "seeds",
+      "check_name": "crosswalk.rows",
+      "status": "info",
+      "value": "26",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "seeds",
+      "check_name": "crosswalk.duplicate_airbnb_keys",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "seeds",
+      "check_name": "crosswalk.unknown_match_type",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "seeds",
+      "check_name": "crosswalk.unmapped_with_target_or_mapped_without",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "seeds",
+      "check_name": "crosswalk.match_type.exact",
+      "status": "info",
+      "value": "21",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "seeds",
+      "check_name": "crosswalk.match_type.merged",
+      "status": "info",
+      "value": "3",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "seeds",
+      "check_name": "crosswalk.match_type.renamed",
+      "status": "info",
+      "value": "1",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "seeds",
+      "check_name": "crosswalk.match_type.unmapped",
+      "status": "info",
+      "value": "1",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "seeds",
+      "check_name": "census_sheet_config.rows",
+      "status": "info",
+      "value": "4",
+      "expected": null,
+      "detail": null
+    },
+    {
+      "dataset": "keys",
+      "check_name": "listing_neighbourhoods_missing_from_crosswalk",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "keys",
+      "check_name": "polygons_missing_from_crosswalk",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "keys",
+      "check_name": "listing_neighbourhoods_without_polygon",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "keys",
+      "check_name": "polygons_without_listings",
+      "status": "info",
+      "value": "1",
+      "expected": null,
+      "detail": "harbor islands"
+    },
+    {
+      "dataset": "keys",
+      "check_name": "crosswalk_targets_missing_from_census",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "keys",
+      "check_name": "census_neighborhoods_not_in_crosswalk",
+      "status": "pass",
+      "value": "0",
+      "expected": "0",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.listings",
+      "status": "pass",
+      "value": "4368",
+      "expected": "4368",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.neighbourhoods",
+      "status": "pass",
+      "value": "26",
+      "expected": "26",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.neighbourhood_rings",
+      "status": "pass",
+      "value": "44",
+      "expected": "44",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.neighbourhood_points",
+      "status": "pass",
+      "value": "32295",
+      "expected": "32295",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.census_cells",
+      "status": "pass",
+      "value": "9086",
+      "expected": "9086",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.census_measures",
+      "status": "pass",
+      "value": "1450",
+      "expected": "1450",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.neighbourhood_crosswalk",
+      "status": "pass",
+      "value": "26",
+      "expected": "26",
+      "detail": null
+    },
+    {
+      "dataset": "write",
+      "check_name": "rows_read_back.census_sheet_config",
+      "status": "pass",
+      "value": "4",
+      "expected": "4",
+      "detail": null
+    }
+  ],
+  "finished_at": "2026-12-14T03:02:11.342658+00:00",
+  "status": "succeeded"
+}

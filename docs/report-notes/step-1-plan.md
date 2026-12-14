@@ -34,16 +34,37 @@ Sources: [../source-profile.md](../source-profile.md), [../../dbt/seeds/](../../
 
 ## Business questions
 
-1. **[City-wide focus]** What are notable features related to the most popular listings in Boston on Airbnb?
+1. **[City-wide focus]** What distinguishes Boston's most popular short-term Airbnb listings (the top 25%
+   by reviews in the last 12 months) from the rest? This covers both the listing itself (room type, price,
+   minimum nights, host size, license status) and the neighbourhood it sits in (listing density per km²,
+   median household income, share of residents aged 20–34, resident turnover).
 2. **[Neighborhood-specific]** Which neighborhoods have the highest concentration of Airbnb listings, and
    what are their notable neighborhood demographics?
 
-The spec requires each question to need all three datasets (listings, neighbourhoods, census). Q2 does:
-listings give the counts, neighbourhood polygons give area for concentration (listings per km²) alongside
-listings per 1,000 housing units from the census, and the census gives the demographics. For Q1, decide
-how the neighbourhoods and census data feed in, for example by including the demographics of the
-neighborhood a listing sits in as one of the features. Also define "most popular" (e.g. `number_of_reviews`,
-`reviews_per_month`, or `number_of_reviews_ltm`).
+The spec requires each question to need all three datasets (listings, neighbourhoods, census).
+
+- **Q1:** listings give the popularity measure and the listing features; neighbourhood polygons give the
+  area for listing density; the census gives the demographics. Neighbourhood features reach each listing
+  through the crosswalk (many-to-one), so census values are attached to listings, never summed.
+- **Q2:** listings give the counts, neighbourhood polygons give area for concentration (listings per km²)
+  alongside listings per 1,000 housing units from the census, and the census gives the demographics.
+
+### Q1: definition of "most popular" (decided 2026-12-13)
+
+- **Metric:** `number_of_reviews_ltm` (reviews in the 12 months before the snapshot), a proxy for recent bookings.
+- **Population:** short-term listings only, `minimum_nights < 30` (3,416 listings). Long-term listings collect
+  few reviews (median `number_of_reviews_ltm` 0 vs 7 for short-term), so they would all rank at the bottom.
+- **"Most popular"** = top 25% of short-term listings by `number_of_reviews_ltm`, compared with the other 75%.
+  The cutoff is computed in Step 5 (it is 20 reviews over all listings).
+- **Robustness check:** repeat with `reviews_per_month`; its top 25% overlaps 78% with the `ltm` top 25%.
+
+Why not the alternatives (measured on all 4,368 listings):
+
+| Metric | Nulls | Zeros | Median | Top 25% starts at | Problem |
+|---|---|---|---|---|---|
+| `number_of_reviews` (lifetime) | 0 | 789 | 16 | 74 | Favours old listings; only 61% of its top 25% overlaps the `ltm` top 25% |
+| `reviews_per_month` | 789 | 0 | 1.23 | 2.83 | Swings high for new listings (24 have ≤3 reviews but ≥2/month); 789 nulls |
+| **`number_of_reviews_ltm`** | **0** | 1,538 | 3 | **20** | Current demand, not skewed by listing age, no nulls (0 = no recent stays) |
 
 ## Initial pipeline plan
 
@@ -51,7 +72,7 @@ neighborhood a listing sits in as one of the features. Also define "most popular
 |---|---|---|
 | Sources | RDS Postgres, DocumentDB, S3 `census-source` | `loadgen` container |
 | Bronze | `s3://landing/raw/<dataset>/<date>/` | Python extract job |
-| Silver (clean) | Glue DB `staging`, Iceberg | Spark (dbt seeds planned) |
+| Silver (clean) | Glue DB `staging`, Iceberg | PySpark one-shot `transform` service (decided in Step 4; seeds loaded by Spark) |
 | Gold (curated) | Glue DB `marts`, Iceberg | Spark |
 | Serving | Athena views / saved queries | Athena via Floci |
 
@@ -87,7 +108,7 @@ Glue databases `raw`, `staging`, `marts` are created by `init/01-bootstrap-lake.
 - [x] Choose a dataset pair (Inside Airbnb Boston listings + neighbourhoods).
 - [x] Find a third public dataset that joins (BPDA ACS neighborhood tables).
 - [x] Record its source, name, join key (Analyze Boston URL; neighborhood name, Airbnb side rolled up).
-- [x] Two business questions (city-wide and neighborhood-specific). Still check that Q1 uses all three datasets.
+- [x] Two business questions (city-wide and neighborhood-specific), both using all three datasets.
 - [x] Initial pipeline configuration plan.
 
 ## Slide ideas
@@ -103,4 +124,4 @@ Glue databases `raw`, `staging`, `marts` are created by `init/01-bootstrap-lake.
 - Crosswalk merges (Chinatown/Leather District → Downtown, Bay Village → South End) come from guidance,
   not a BPDA document checked here. Confirm before publishing results.
 - Record the Inside Airbnb URL for the report's sources slide (Analyze Boston URL is recorded above).
-- Q1: define "most popular" and how it uses the neighbourhoods and census datasets.
+- ~~Q1: define "most popular"~~ Resolved 2026-12-13: top 25% of short-term listings by `number_of_reviews_ltm` (see above).

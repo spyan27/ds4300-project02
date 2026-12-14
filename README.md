@@ -9,6 +9,8 @@ All AWS services (S3, Glue Data Catalog, Athena) are emulated locally by
 - [docs/source-profile.md](docs/source-profile.md): Phase 0 source profiling (layouts, data-quality rules)
 - [docs/source-systems.md](docs/source-systems.md): where each dataset is loaded, why, and its baseline counts
 - [docs/bronze-layer.md](docs/bronze-layer.md): Step 3 extract + load into `s3://landing/raw/`, manifests, rerun safety
+- [docs/silver-layer.md](docs/silver-layer.md): Step 4 cleaning into `staging.*` Iceberg tables: types, keys, duplicates, checks
+- [docs/silver-summary.json](docs/silver-summary.json): Step 4 summary of the latest cleaning run (inputs, table counts, checks)
 - [floci-lakehouse-config-reference.md](floci-lakehouse-config-reference.md): the platform spec this setup is copied from
 
 ## Prerequisites
@@ -23,11 +25,23 @@ No AWS CLI or Python is needed on the host: everything runs in containers.
 
 ## Quick start
 
+The full pipeline so far, from empty to the silver tables:
+
 ```bash
-docker compose up -d --build                   # first build takes about 5–10 min
-docker compose logs spark-iceberg | grep bootstrap
-docker compose run --rm smoke-test; echo "exit=$?"
+# 1. Platform + source systems (first build takes about 5–10 min)
+docker compose -f docker-compose.yaml -f compose-sources.yaml up -d --build
+docker compose -f docker-compose.yaml -f compose-sources.yaml logs -f loadgen   # wait for "done: all source counts match the files"
+
+# 2. Bronze: extract each source, untransformed, into s3://landing/raw/
+docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm extract
+
+# 3. Silver: clean bronze into Iceberg tables in the Glue database `staging`
+docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm transform
 ```
+
+Each step exits non-zero if its checks fail. The sections below explain each one.
+
+## Platform
 
 `up` starts two services:
 
@@ -42,12 +56,13 @@ The script is idempotent and creates:
 - S3 buckets: `warehouse` (Iceberg tables), `athena-results`, `landing` (raw files)
 - Glue databases: `raw`, `staging`, `marts`, each with `LocationUri = s3://warehouse/<db>`
 
-## Smoke test
+## Smoke test (optional)
 
 ```bash
-docker compose run --rm smoke-test
+docker compose run --rm smoke-test; echo "exit=$?"
 ```
 
+Use this to check the platform on its own, for example after a Docker or image change.
 Exit code `0` means the platform works end to end. The smoke test is not part
 of `up`; it runs only when you call it. It reruns the bootstrap, then checks:
 
@@ -107,6 +122,64 @@ The landed counts are checked against [docs/source-baseline.json](docs/source-ba
 and the job exits non-zero on any mismatch. A rerun on the same day replaces that
 day's folder, so data is never duplicated. Details: [docs/bronze-layer.md](docs/bronze-layer.md).
 
+## Silver layer (clean)
+
+```bash
+docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm transform
+```
+
+The `transform` service runs [jobs/clean/run_all.py](jobs/clean/run_all.py) with `spark-submit`
+in the Spark image. It reads the newest complete bronze folder of each dataset (one with a
+`_manifest.json`, checksums verified), then sets explicit types, flattens and explodes the
+GeoJSON, parses the census workbook, normalizes join keys and flags duplicates. It writes
+these Iceberg tables to the Glue database `staging`:
+
+| Table | Grain | Rows |
+|---|---|---|
+| `staging.listings` | one row per listing, typed and cleaned; duplicates flagged | 4,368 |
+| `staging.neighbourhoods` | one row per neighbourhood polygon, geometry repaired, area in km² | 26 |
+| `staging.neighbourhood_rings` | one row per ring of each polygon | 44 |
+| `staging.neighbourhood_points` | one row per vertex | 32,295 |
+| `staging.census_cells` | every non-empty workbook cell (lossless), plus merged-cell fills | 9,086 |
+| `staging.census_measures` | one row per (topic, geography, measure) from the in-scope sheets | 1,450 |
+| `staging.neighbourhood_crosswalk` | seed: Airbnb neighbourhood → census neighborhood | 26 |
+| `staging.census_sheet_config` | seed: where each in-scope census table sits in the workbook | 4 |
+| `staging.dq_clean_checks` | the data-quality check results of the latest run | |
+
+All checks run before anything is written. If one fails, the job exits 1 and the existing
+tables are left as they were. Otherwise each table is created or replaced, so a rerun never
+duplicates rows, and the previous data stays as an Iceberg snapshot. Row counts are read
+back from the catalog after the write. The run summary (bronze inputs, table counts, every
+check) goes to [docs/silver-summary.json](docs/silver-summary.json).
+
+Set `BRONZE_DATE=YYYY-MM-DD` to clean a specific bronze date instead of the newest. The
+job can also run from the notebook container:
+`docker compose exec spark-iceberg spark-submit /home/iceberg/jobs/clean/run_all.py`.
+
+## Silver layer (cleaning)
+
+```bash
+docker compose -f docker-compose.yaml -f compose-sources.yaml run --rm transform
+```
+
+The `transform` service is a one-shot `spark-submit` of [jobs/clean/run_all.py](jobs/clean/run_all.py)
+in the Spark image. It reads the latest complete bronze folder of each dataset (checksums
+verified against the manifest), sets explicit types, flattens and explodes the GeoJSON, parses
+the census workbook, normalizes join keys and flags duplicates. It writes these Iceberg tables to the Glue database `staging`:
+
+| Table | One row per | Rows |
+|---|---|---|
+| `listings` | listing | 4,368 |
+| `neighbourhoods` (+ `neighbourhood_rings`, `neighbourhood_points`) | neighbourhood polygon (ring, vertex) | 26 (44, 32,295) |
+| `census_measures` | topic × geography × measure | 1,450 |
+| `census_cells` | workbook cell (lossless) | 9,086 |
+| `neighbourhood_crosswalk`, `census_sheet_config` | seed row | 26, 4 |
+
+All checks run before anything is written. If one fails, the job exits non-zero and
+leaves the existing tables alone. A rerun replaces each table, so rows are never duplicated, and the old contents
+stay as an Iceberg snapshot. Check results go to `staging.dq_clean_checks` and
+[docs/silver-summary.json](docs/silver-summary.json). Details: [docs/silver-layer.md](docs/silver-layer.md).
+
 ## Everyday commands
 
 ```bash
@@ -155,14 +228,15 @@ and returns a pandas DataFrame.
 
 ```
 docker-compose.yaml        floci + spark-iceberg (+ smoke-test profile)
-compose-sources.yaml       overlay: loadgen (source systems + baseline counts), extract (bronze, profile)
+compose-sources.yaml       overlay: loadgen (source systems + baseline counts), extract (bronze), transform (silver)
 loadgen/                   source loader (load_sources.py) + bronze extract/load (extract_load.py)
+jobs/clean/                Step 4 Spark jobs: bronze -> staging Iceberg tables (run_all.py is the entry point)
 .env.example               host-side AWS env vars (only if you install the AWS CLI on the host)
 init/                      idempotent bootstrap: buckets + Glue databases
 spark/                     Spark image: Dockerfile, catalog config, Jupyter launcher
 tests/smoke/               Phase 1 platform smoke test
-dbt/seeds/                 census sheet config + neighbourhood crosswalk (Phase 0)
-docs/                      source profile, source systems, baseline counts
+dbt/seeds/                 census sheet config + neighbourhood crosswalk (loaded into staging by Step 4)
+docs/                      source profile, source systems, baseline counts, bronze manifests, silver summary
 data/                      raw source files (gitignored)
 notebooks/                 Jupyter notebooks (mounted into spark-iceberg)
 ```
