@@ -1,8 +1,8 @@
 {
   "layer": "serving",
   "database": "marts",
-  "started_at": "2026-12-14T21:54:50.195865+00:00",
-  "finished_at": "2026-12-14T21:55:04.750355+00:00",
+  "started_at": "2026-12-14T22:57:45.573618+00:00",
+  "finished_at": "2026-12-14T22:58:31.540876+00:00",
   "glue_tables": [
     {
       "name": "listing_popularity",
@@ -32,9 +32,9 @@
       "name": "Q1 popularity comparison",
       "description": "Compare the top 25% of short-term listings by recent reviews with the rest.",
       "database": "marts",
-      "named_query_id": "1cb1ae41-006e-4a7e-af32-efad74e546c2",
+      "named_query_id": "06cd30c1-7f53-4c6a-af70-a26b7122662b",
       "query": "SELECT popularity_tier, listings, share_of_population, median_reviews_ltm,\n                   share_entire_home, share_private_room, median_minimum_nights,\n                   share_license_str, share_license_exempt, share_license_missing,\n                   median_price, share_price_missing, avg_nbhd_listings_per_km2,\n                   avg_nbhd_median_household_income, avg_nbhd_share_age_20_34,\n                   avg_nbhd_share_moved_past_year\n            FROM marts.popularity_comparison\n            WHERE variant = 'primary'\n            ORDER BY CASE popularity_tier WHEN 'top_25' THEN 0 ELSE 1 END",
-      "query_id": "27157492-2baa-4292-bfab-6a9096240b0b",
+      "query_id": "257896fb-9f61-473f-bf82-e8810dc2e8e5",
       "rows": [
         {
           "popularity_tier": "top_25",
@@ -78,9 +78,9 @@
       "name": "Q1 popularity robustness",
       "description": "Test Q1 sensitivity to possible duplicates and an alternate review-rate metric.",
       "database": "marts",
-      "named_query_id": "bcbdc518-62da-4b4e-bdb6-f18b47344d29",
+      "named_query_id": "683edb50-e596-439c-a595-e3fff4d76e89",
       "query": "SELECT variant, popularity_tier, listings, share_of_population,\n                   median_reviews_ltm, share_entire_home, median_minimum_nights,\n                   share_license_str, share_license_missing\n            FROM marts.popularity_comparison\n            WHERE variant IN ('excl_possible_duplicates', 'reviews_per_month')\n            ORDER BY variant, CASE popularity_tier WHEN 'top_25' THEN 0 ELSE 1 END",
-      "query_id": "dd328209-4b4b-48cc-a7d1-42a042800c63",
+      "query_id": "026f97f2-6c49-4134-b07c-42067de0e1dc",
       "rows": [
         {
           "variant": "excl_possible_duplicates",
@@ -132,9 +132,9 @@
       "name": "Q2 neighborhood concentration",
       "description": "Rank neighborhoods by Airbnb concentration with housing and demographic context.",
       "database": "marts",
-      "named_query_id": "d9189ff7-caad-486c-bff3-b0b14bb6814f",
+      "named_query_id": "e77d97c7-cd1d-40d0-8760-9fbb80031900",
       "query": "SELECT rank_listings_per_km2, census_neighborhood, listings, listings_per_km2,\n                   rank_listings_per_1000_housing_units, listings_per_1000_housing_units,\n                   median_household_income, share_age_20_34, share_moved_past_year\n            FROM marts.neighborhood_profile\n            ORDER BY rank_listings_per_km2, census_neighborhood",
-      "query_id": "658b8a09-9597-44b5-ac30-1246f261cd07",
+      "query_id": "07b72664-5d21-41a1-9a1c-9aa83cc96344",
       "rows": [
         {
           "rank_listings_per_km2": "1",
@@ -387,49 +387,49 @@
       "status": "pass",
       "value": 4368,
       "expected": 4368,
-      "query_id": "ce9f6572-8c9d-42c2-aedc-5ecc53045f02"
+      "query_id": "e2f4d051-2537-46e9-b0ae-30d27f5a1704"
     },
     {
       "check": "glue_table_readable.popularity_comparison",
       "status": "pass",
       "value": 6,
       "expected": 6,
-      "query_id": "3868e35c-35a3-4118-adc6-4c48e4559b5e"
+      "query_id": "be04e161-b0cb-4b39-b0ed-541861f590e4"
     },
     {
       "check": "glue_table_readable.neighborhood_profile",
       "status": "pass",
       "value": 22,
       "expected": 22,
-      "query_id": "55359064-d407-4230-bb52-6a54dae8a357"
+      "query_id": "cf90ac0d-452f-4343-b6de-b67f298eb527"
     },
     {
       "check": "glue_table_readable.join_audit",
       "status": "pass",
       "value": 10,
       "expected": 10,
-      "query_id": "37cc62d2-e625-45a3-a443-19d02ef4833f"
+      "query_id": "72ac8596-59bc-4837-af75-bb4bb36aec14"
     },
     {
       "check": "athena_saved_query_executed.Q1 popularity comparison",
       "status": "pass",
       "value": 2,
       "expected": 2,
-      "query_id": "27157492-2baa-4292-bfab-6a9096240b0b"
+      "query_id": "257896fb-9f61-473f-bf82-e8810dc2e8e5"
     },
     {
       "check": "athena_saved_query_executed.Q1 popularity robustness",
       "status": "pass",
       "value": 4,
       "expected": 4,
-      "query_id": "dd328209-4b4b-48cc-a7d1-42a042800c63"
+      "query_id": "026f97f2-6c49-4134-b07c-42067de0e1dc"
     },
     {
       "check": "athena_saved_query_executed.Q2 neighborhood concentration",
       "status": "pass",
       "value": 22,
       "expected": 22,
-      "query_id": "658b8a09-9597-44b5-ac30-1246f261cd07"
+      "query_id": "07b72664-5d21-41a1-9a1c-9aa83cc96344"
     }
   ],
   "status": "succeeded"

@@ -2,20 +2,20 @@
   "manifest_version": 1,
   "dataset": "listings",
   "layer": "bronze",
-  "run_id": "492a26c1-4354-4be0-ae92-fc46d416cc2c",
+  "run_id": "0c8d13c9-e2e7-484a-9ca6-5df61ccf6a43",
   "load_date": "2026-12-14",
   "location": "s3://landing/raw/listings/2026-12-14/",
   "source": {
     "system": "Amazon RDS for PostgreSQL",
     "location": "rds:airbnb-db/airbnb/public.listings",
-    "endpoint": "172.21.0.2:7001",
+    "endpoint": "172.18.0.2:7001",
     "user": "etluser",
     "query": "SELECT * FROM listings ORDER BY id",
     "method": "COPY ... TO STDOUT WITH (FORMAT csv, HEADER true) in a read-only REPEATABLE READ transaction"
   },
-  "extract_started_at": "2026-12-14T21:53:48.305030Z",
-  "extract_finished_at": "2026-12-14T21:53:48.335508Z",
-  "loaded_at": "2026-12-14T21:53:48.426072Z",
+  "extract_started_at": "2026-12-14T22:49:22.586195Z",
+  "extract_finished_at": "2026-12-14T22:49:22.624002Z",
+  "loaded_at": "2026-12-14T22:49:22.852930Z",
   "format": "csv",
   "transformation": "none",
   "files": [
@@ -46,14 +46,11 @@
       "distinct_ids": 4368,
       "max_id": 1777541222885470638
     },
-    "baseline_measured_at": "2026-12-14T21:53:46Z"
+    "baseline_measured_at": "2026-12-14T22:49:19Z"
   },
   "checks": {
     "landed_matches_source": true,
     "landed_matches_baseline": true
   },
-  "replaced_run": {
-    "run_id": "b15a1b8e-2991-4158-9c5f-0a4e077f1e10",
-    "loaded_at": "2026-12-14T21:45:54.989482Z"
-  }
+  "replaced_run": null
 }

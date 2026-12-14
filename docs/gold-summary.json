@@ -1,9 +1,9 @@
 {
-  "run_id": "51126378-2d35-4630-aab9-35d306241904",
+  "run_id": "d7567020-47f3-4550-abdc-8cdb667fddbc",
   "layer": "gold",
   "database": "marts",
-  "clean_run_id": "b656c913-f2c0-4e83-a35c-d452c4726833",
-  "started_at": "2026-12-14T21:54:18.708369+00:00",
+  "clean_run_id": "aea4101c-05f0-4eec-af4d-817c854a6bde",
+  "started_at": "2026-12-14T22:51:01.876156+00:00",
   "inputs": {
     "staging.listings": 4368,
     "staging.neighbourhoods": 26,
@@ -165,7 +165,7 @@
       "status": "pass",
       "value": "1",
       "expected": "1",
-      "detail": "listings=b656c913, neighbourhoods=b656c913, census_measures=b656c913, neighbourhood_crosswalk=b656c913"
+      "detail": "listings=aea4101c, neighbourhoods=aea4101c, census_measures=aea4101c, neighbourhood_crosswalk=aea4101c"
     },
     {
       "dataset": "inputs",
@@ -592,6 +592,6 @@
       "detail": null
     }
   ],
-  "finished_at": "2026-12-14T21:54:47.977842+00:00",
+  "finished_at": "2026-12-14T22:57:36.200895+00:00",
   "status": "succeeded"
 }

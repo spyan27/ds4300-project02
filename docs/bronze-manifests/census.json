@@ -2,14 +2,14 @@
   "manifest_version": 1,
   "dataset": "census",
   "layer": "bronze",
-  "run_id": "492a26c1-4354-4be0-ae92-fc46d416cc2c",
+  "run_id": "0c8d13c9-e2e7-484a-9ca6-5df61ccf6a43",
   "load_date": "2026-12-14",
   "location": "s3://landing/raw/census/2026-12-14/",
   "source": {
     "system": "Amazon S3",
     "location": "s3://census-source/bpda/neighborhood-demographics/acs-2015-2019/2015-2019_neighborhood_tables_2021.12.21.xlsm",
     "etag": "265c924fc8a7a47017e56fa320f919cf",
-    "last_modified": "2026-12-14T21:01:29+00:00",
+    "last_modified": "2026-12-14T22:49:19+00:00",
     "metadata": {
       "acs-vintage": "2015-2019",
       "publisher": "BPDA (Analyze Boston)",
@@ -17,9 +17,9 @@
     },
     "method": "S3 GetObject, re-uploaded byte for byte"
   },
-  "extract_started_at": "2026-12-14T21:53:48.652192Z",
-  "extract_finished_at": "2026-12-14T21:53:48.656917Z",
-  "loaded_at": "2026-12-14T21:53:48.730239Z",
+  "extract_started_at": "2026-12-14T22:49:23.345506Z",
+  "extract_finished_at": "2026-12-14T22:49:23.349196Z",
+  "loaded_at": "2026-12-14T22:49:23.444299Z",
   "format": "xlsm",
   "transformation": "none",
   "files": [
@@ -56,14 +56,11 @@
       "sheets": 23,
       "non_empty_cells": 9031
     },
-    "baseline_measured_at": "2026-12-14T21:53:46Z"
+    "baseline_measured_at": "2026-12-14T22:49:19Z"
   },
   "checks": {
     "landed_matches_source": true,
     "landed_matches_baseline": true
   },
-  "replaced_run": {
-    "run_id": "b15a1b8e-2991-4158-9c5f-0a4e077f1e10",
-    "loaded_at": "2026-12-14T21:45:55.479279Z"
-  }
+  "replaced_run": null
 }
