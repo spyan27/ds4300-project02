@@ -80,6 +80,10 @@ First load, run `75e80ad1`, 2026-12-14:
 The manifest is written only if all of these match. If any check fails, the folder
 is left without a manifest, which marks it as incomplete.
 
+To check a load independently, run [notebooks/step3_checks.ipynb](../notebooks/step3_checks.ipynb)
+in JupyterLab (Run All). It reads the landed files with Spark, compares them with the manifests
+and the Step 2 baseline, and checks that reruns left one data file per folder.
+
 ## Rerunning is safe
 
 A run replaces its date's folder and never adds to it:

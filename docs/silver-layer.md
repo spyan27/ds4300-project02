@@ -9,6 +9,8 @@ docker compose run --rm --no-deps transform
 ```
 
 - Code: [jobs/clean/](../jobs/clean/). `run_all.py` is the entry point, with one module per dataset.
+  Run plumbing (checks, table writes, run summary) and key normalization are shared with later steps
+  in [jobs/lib/](../jobs/lib/).
 - Engine: PySpark, `spark-submit` in a one-shot container built from the Spark image.
 - Output: the 8 tables below, plus `staging.dq_clean_checks` (every check result) and
   [silver-summary.json](silver-summary.json) (bronze inputs, table counts, checks).
@@ -17,13 +19,13 @@ docker compose run --rm --no-deps transform
 
 ## Why PySpark, not dbt
 
-The Floci reference ([../floci-lakehouse-config-reference.md](../floci-lakehouse-config-reference.md))
+The Floci reference ([floci-lakehouse-config-reference.md](floci-lakehouse-config-reference.md))
 recommends dbt-spark for ELT but says "Spark SQL scripts also work" (§10), and its job convention is
 `spark-submit /home/iceberg/jobs/<job>.py` (§8). PySpark was chosen because two of the three
 datasets need Python anyway: Spark cannot read the `.xlsm`, and polygon repair and area need
 shapely/pyproj. dbt would have covered only part of the work and added a dependency (Thrift server or
 `session` adapter). The job follows the same one-shot pattern as `loadgen` and `extract`: it runs, checks, and exits.
-The seeds stay in `dbt/seeds/` and are loaded by Spark.
+The seeds (hand-curated CSVs in `seeds/`) are loaded by Spark.
 
 ## How a run works
 
@@ -112,7 +114,7 @@ are read and macros are never loaded or run.
 
 ## Join-key normalization
 
-One function, `normalize_key` in [jobs/clean/common.py](../jobs/clean/common.py), builds every key:
+One function, `normalize_key` in [jobs/lib/keys.py](../jobs/lib/keys.py), builds every key:
 fold diacritics (é → e, via a Spark `translate` table built from `unicodedata`) → collapse whitespace
 → trim → drop a trailing `:` → lower case.
 

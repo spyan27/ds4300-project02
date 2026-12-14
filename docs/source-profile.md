@@ -1,15 +1,17 @@
 # Source profile (Phase 0)
 
 Profiled 2026-12-10 from the files in `data/`. This document records how each
-source is laid out and which rules the loaders and dbt models must follow.
+source is laid out and which rules the loaders and cleaning jobs must follow.
+It is the Phase 0 plan. For what was built, see [silver-layer.md](silver-layer.md)
+(Step 4 cleaning, PySpark). dbt and Sedona were considered at this stage and not adopted.
 Two seeds come out of this profiling:
 
-- `dbt/seeds/census_sheet_config.csv`: where each census table sits in the workbook
-- `dbt/seeds/neighbourhood_crosswalk.csv`: Airbnb neighbourhood → census neighborhood
+- `seeds/census_sheet_config.csv`: where each census table sits in the workbook
+- `seeds/neighbourhood_crosswalk.csv`: Airbnb neighbourhood → census neighborhood
 
 | File | Source | Size | Snapshot / vintage |
 |---|---|---|---|
-| `data/listings.csv` | Inside Airbnb, Boston, *summary* listings | 4,368 listings, 19 cols | **TODO: confirm snapshot date** (latest `last_review` is 2026-09-19, so likely late Sep 2026) |
+| `data/listings.csv` | Inside Airbnb, Boston, *summary* listings | 4,368 listings, 19 cols | **snapshot date unconfirmed** (latest `last_review` is 2026-09-19, so likely late Sep 2026) |
 | `data/neighbourhoods.geojson` | Inside Airbnb, Boston | 26 features | same snapshot |
 | `data/2015-2019_neighborhood_tables_2021.12.21.xlsm` | BPDA / Analyze Boston "Neighborhood Demographics" | 23 sheets | ACS 2015-2019 5-year (one sheet is 2014-2018, see below) |
 
@@ -62,11 +64,11 @@ No duplicate `id`s.
 - The 25 listing neighbourhood values all match a polygon name exactly. **Harbor Islands**
   has a polygon but no listings.
 - **4 geometries are invalid** (self-intersections): East Boston, Beacon Hill,
-  Downtown, Hyde Park. Wrap them in `ST_MakeValid` (Sedona) / `make_valid` (shapely)
+  Downtown, Hyde Park. Repair them with shapely `make_valid`
   before any spatial predicate.
 - **Point-in-polygon check:** every one of the 4,368 listing points falls in exactly
   one polygon, and that polygon equals the listing's `neighbourhood` in **100%** of
-  cases. So the **name join is reliable**; PIP serves only as a dbt test
+  cases. So the **name join is reliable**; PIP serves only as a check
   (agreement ≥ 99%), and as a fallback if a future snapshot has blank names.
 
 ## 3. Census workbook (`.xlsm`)
@@ -124,11 +126,11 @@ and join the parts with ` | `. If the label starts with `%`, prefix it with the
 `Moved from different state: | %`. The rule also handles 2-row merged headers, in
 case more sheets are added later.
 
-A pandas simulation of `stg_census__long` over these four sheets produced
+A pandas simulation of the long census table (`staging.census_measures`) over these four sheets produced
 **1,450 measure rows** (25 geographies × 58 measures), with 0 empty labels,
 0 duplicate (topic, geo, measure) keys, and 0 non-numeric values.
 
-### Reconciliation checks (to become dbt tests)
+### Reconciliation checks (implemented as Step 4 checks)
 | Check | Result |
 |---|---|
 | Σ 22 neighborhoods `age / Total Population` vs Boston row | 683,855 vs 684,379 (−0.08%) |
@@ -190,7 +192,8 @@ census-neighborhood grain** (22 rows), aggregating listings through the crosswal
   across all 23 sheets; the config decides which sheets staging uses.
 - **Raw listings schema:** keep `price`, `last_review` and `license` as strings,
   and the IDs as `long`.
-- **Sedona:** call `ST_MakeValid` on the polygons.
-- **dbt tests to add:** crosswalk covers every listing neighbourhood; census geos =
+- **Geometry:** call `make_valid` on the polygons.
+- **Checks to add:** crosswalk covers every listing neighbourhood; census geos =
   the 22 crosswalk targets + 3 summary rows; no duplicate measure keys; population
-  and housing-unit sums within ±0.5% of Boston; PIP agreement ≥ 99%.
+  and housing-unit sums within ±0.5% of Boston (all done in Step 4); PIP agreement ≥ 99%
+  (planned for Step 5).

@@ -7,3 +7,9 @@ data/*.xlsm
 # Jupyter
 notebooks/.ipynb_checkpoints/
 .ipynb_checkpoints/
+
+# Local Spark catalog dir, created when a session starts without the Glue catalog
+spark-warehouse/
+
+# Python bytecode
+__pycache__/

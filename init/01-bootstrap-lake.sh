@@ -25,9 +25,11 @@ ensure_bucket warehouse
 ensure_bucket athena-results
 ensure_bucket landing
 # One Glue database per ELT layer, each with LocationUri s3://warehouse/<name>.
-# staging and marts are pre-created on purpose: dbt-spark issues
-# `create schema if not exists` with no LOCATION, and Floci's Glue rejects
-# CREATE TABLE in a database without one (rule 8). Pre-created => dbt's DDL is a no-op.
+# Pre-created on purpose: Floci's Glue rejects CREATE TABLE in a database without a
+# LocationUri (rule 8), which is what `CREATE SCHEMA IF NOT EXISTS` with no LOCATION
+# would make. Pre-created => that DDL is a no-op.
+# Bronze data lives as files in s3://landing/raw/, not as tables, so `raw` only holds
+# the smoke test's table. staging = Step 4 (silver), marts = Step 5 (gold).
 ensure_database raw     "Raw landed data"
 ensure_database staging "Typed / cleaned models"
 ensure_database marts   "Business-facing models"

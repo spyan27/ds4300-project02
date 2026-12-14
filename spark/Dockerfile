@@ -24,14 +24,14 @@ RUN curl -fsSL https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-r
 RUN curl -fsSL https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/${ICEBERG_VERSION}/iceberg-aws-bundle-${ICEBERG_VERSION}.jar \
     -o ${SPARK_HOME}/jars/iceberg-aws-bundle-${ICEBERG_VERSION}.jar
 
-# S3A for raw (non-Iceberg) files + Postgres JDBC.
+# S3A for raw (non-Iceberg) files.
 # hadoop-aws 3.3.4 matches pyspark 3.5.2's Hadoop; SDK 1.12.262 is what it was built against.
+# (The reference also adds the Postgres JDBC jar. It is left out: the bronze extract reads
+# Postgres with psycopg in the loadgen image, so Spark never connects to Postgres.)
 RUN curl -fsSL https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/3.3.4/hadoop-aws-3.3.4.jar \
       -o ${SPARK_HOME}/jars/hadoop-aws-3.3.4.jar && \
     curl -fsSL https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundle/1.12.262/aws-java-sdk-bundle-1.12.262.jar \
-      -o ${SPARK_HOME}/jars/aws-java-sdk-bundle-1.12.262.jar && \
-    curl -fsSL https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.6/postgresql-42.7.6.jar \
-      -o ${SPARK_HOME}/jars/postgresql-42.7.6.jar
+      -o ${SPARK_HOME}/jars/aws-java-sdk-bundle-1.12.262.jar
 
 # Launcher: JupyterLab as the PySpark driver
 RUN echo '#! /bin/sh' >> /bin/notebook \
@@ -46,4 +46,7 @@ COPY ipython-startup.py /root/.ipython/profile_default/startup/00-spark-sql.py
 
 RUN mkdir -p /home/iceberg/notebooks
 WORKDIR /home/iceberg
+# Pipeline jobs are mounted at /home/iceberg/jobs; this makes their shared code
+# importable as `lib` from spark-submit and from notebooks.
+ENV PYTHONPATH=/home/iceberg/jobs
 CMD ["/bin/notebook"]

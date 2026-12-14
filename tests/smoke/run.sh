@@ -43,7 +43,7 @@ for db in raw staging marts; do
 done
 pass "2 Glue databases raw, staging, marts with LocationUri s3://warehouse/<db>"
 
-# --- 3-5. Spark: Iceberg write/read, dbt-style DDL, S3A landing ------------
+# --- 3-5. Spark: Iceberg write/read, create-or-replace DDL, S3A landing ---
 spark-submit "$HERE/spark_smoke.py" || fail "3-5 spark_smoke.py exited non-zero (see [smoke] lines above)"
 
 # --- 6-7. Files in the lake + PyIceberg read --------------------------------

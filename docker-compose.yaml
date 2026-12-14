@@ -68,7 +68,7 @@ services:
       - ./notebooks:/home/iceberg/notebooks
       - ./data:/home/iceberg/data
       - ./jobs:/home/iceberg/jobs          # pipeline jobs, also runnable from Jupyter (reference section 3)
-      - ./dbt/seeds:/home/iceberg/seeds:ro
+      - ./seeds:/home/iceberg/seeds:ro
     command: ["/bin/notebook"]
     environment:
       <<: *aws-env
@@ -132,7 +132,7 @@ services:
         condition: service_completed_successfully
     volumes:
       - ./jobs:/home/iceberg/jobs:ro
-      - ./dbt/seeds:/home/iceberg/seeds:ro
+      - ./seeds:/home/iceberg/seeds:ro
       - ./docs:/out                        # writes silver-summary.json
     environment:
       <<: *aws-env

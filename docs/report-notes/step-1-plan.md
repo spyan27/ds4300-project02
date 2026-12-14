@@ -1,14 +1,14 @@
 # Step 1: Plan — report notes
 
-Sources: [../source-profile.md](../source-profile.md), [../../dbt/seeds/](../../dbt/seeds/),
+Sources: [../source-profile.md](../source-profile.md), [../../seeds/](../../seeds/),
 [../../README.md](../../README.md). Profiling done 2026-12-10.
 
 ## What was built
 
 - Source profile of all three files (layout, types, data-quality rules): `docs/source-profile.md`.
 - Two seeds that came out of profiling:
-  - `dbt/seeds/neighbourhood_crosswalk.csv`: Airbnb neighbourhood → census neighborhood.
-  - `dbt/seeds/census_sheet_config.csv`: where each in-scope census table sits in the workbook.
+  - `seeds/neighbourhood_crosswalk.csv`: Airbnb neighbourhood → census neighborhood.
+  - `seeds/census_sheet_config.csv`: where each in-scope census table sits in the workbook.
 - Platform (Phase 1): Floci emulating S3, Glue Data Catalog, Athena, RDS, DocumentDB;
   Spark 3.5 + Iceberg 1.9.2 container; smoke test that proves Spark → Iceberg → Glue → Athena end to end.
 

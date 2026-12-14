@@ -308,7 +308,7 @@ def compare(dataset, landed, source, baseline):
     return failures
 
 
-def run_dataset(dataset, baseline, run_id):
+def run_dataset(dataset, baseline, baseline_measured_at, run_id):
     prefix = prefix_for(dataset)
     log(f"{dataset}: extracting to s3://{BUCKET}/{prefix}")
     previous = read_manifest(prefix)
@@ -355,7 +355,7 @@ def run_dataset(dataset, baseline, run_id):
             "source_at_extract": extracted["source_counts"],
             "landed": landed,
             "baseline": baseline,
-            "baseline_measured_at": BASELINE["measured_at"],
+            "baseline_measured_at": baseline_measured_at,
         },
         "checks": {
             "landed_matches_source": all(landed.get(k) == extracted["source_counts"].get(k) for k in baseline),
@@ -378,7 +378,6 @@ def run_dataset(dataset, baseline, run_id):
 
 
 def main():
-    global BASELINE
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", LOAD_DATE):
         sys.exit(f"[extract] LOAD_DATE must be YYYY-MM-DD, got {LOAD_DATE!r}")
     unknown = [d for d in DATASETS if d not in EXTRACTORS]
@@ -386,8 +385,8 @@ def main():
         sys.exit(f"[extract] unknown dataset(s) {unknown}; choose from {list(EXTRACTORS)}")
     if not BASELINE_PATH.exists():
         sys.exit(f"[extract] baseline {BASELINE_PATH} not found: run loadgen first (Step 2)")
-    BASELINE = json.loads(BASELINE_PATH.read_text())
-    baselines = {d["dataset"]: d["counts"] for d in BASELINE["datasets"]}
+    baseline = json.loads(BASELINE_PATH.read_text())
+    baselines = {d["dataset"]: d["counts"] for d in baseline["datasets"]}
 
     try:
         s3.head_bucket(Bucket=BUCKET)
@@ -399,14 +398,12 @@ def main():
     log(f"run {run_id}: load date {LOAD_DATE}, datasets {', '.join(DATASETS)}")
     failed = []
     for dataset in DATASETS:
-        _, failures = run_dataset(dataset, baselines[dataset], run_id)
+        _, failures = run_dataset(dataset, baselines[dataset], baseline["measured_at"], run_id)
         failed += failures
     if failed:
         sys.exit(f"[extract] FAILED: landed counts differ from Step 2: {', '.join(failed)}")
     log(f"done: {len(DATASETS)} dataset(s) landed under s3://{BUCKET}/raw/, all counts match Step 2")
 
-
-BASELINE = None
 
 if __name__ == "__main__":
     main()

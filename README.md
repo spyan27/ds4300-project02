@@ -11,7 +11,7 @@ All AWS services (S3, Glue Data Catalog, Athena) are emulated locally by
 - [docs/bronze-layer.md](docs/bronze-layer.md): Step 3 extract + load into `s3://landing/raw/`, manifests, rerun safety
 - [docs/silver-layer.md](docs/silver-layer.md): Step 4 cleaning into `staging.*` Iceberg tables: types, keys, duplicates, checks
 - [docs/silver-summary.json](docs/silver-summary.json): Step 4 summary of the latest cleaning run (inputs, table counts, checks)
-- [floci-lakehouse-config-reference.md](floci-lakehouse-config-reference.md): the platform spec this setup is copied from
+- [docs/floci-lakehouse-config-reference.md](docs/floci-lakehouse-config-reference.md): the platform spec this setup is copied from
 
 ## Prerequisites
 
@@ -84,7 +84,7 @@ of `up`; it runs only when you call it. It reruns the bootstrap, then checks:
 1. The three S3 buckets exist.
 2. The three Glue databases exist, each with the right location.
 3. Spark can create, insert into and read an Iceberg table. A 19-digit ID must come back exact.
-4. The DDL dbt-spark issues works: `CREATE SCHEMA IF NOT EXISTS` followed by `CREATE OR REPLACE TABLE … AS SELECT`.
+4. The create-or-replace DDL the pipeline jobs rely on works: `CREATE SCHEMA IF NOT EXISTS` followed by `CREATE OR REPLACE TABLE … AS SELECT`.
 5. Spark can write and read raw files in `s3a://landing/` through S3A.
 6. The table's files land under `s3://warehouse/raw/`.
 7. PyIceberg reads the same rows and snapshots.
@@ -209,6 +209,9 @@ and returns a pandas DataFrame.
 - `docker-compose.yaml` adds the `smoke-test` service, in the `test` profile.
 - The bootstrap creates the `landing` bucket and the `raw`, `staging` and `marts` databases.
 - `spark/log4j2.properties` is written for this repo. The reference's Dockerfile copies it but never shows it.
+- `spark/Dockerfile` leaves out the reference's Postgres JDBC jar (Spark never connects to Postgres:
+  the bronze extract uses psycopg in the `loadgen` image) and sets `PYTHONPATH=/home/iceberg/jobs`
+  so the jobs can import their shared code in `jobs/lib/`.
 
 ## Layout
 
@@ -216,12 +219,13 @@ and returns a pandas DataFrame.
 docker-compose.yaml        platform + pipeline chain: bootstrap -> loadgen -> extract -> transform (+ smoke-test profile)
 loadgen/                   source loader (load_sources.py) + bronze extract/load (extract_load.py)
 jobs/clean/                Step 4 Spark jobs: bronze -> staging Iceberg tables (run_all.py is the entry point)
+jobs/lib/                  code shared by the Spark jobs: run plumbing + checks (pipeline.py), join keys (keys.py)
 .env.example               host-side AWS env vars (only if you install the AWS CLI on the host)
 init/                      idempotent bootstrap: buckets + Glue databases
 spark/                     Spark image: Dockerfile, catalog config, Jupyter launcher
 tests/smoke/               Phase 1 platform smoke test
-dbt/seeds/                 census sheet config + neighbourhood crosswalk (loaded into staging by Step 4)
-docs/                      source profile, source systems, baseline counts, bronze manifests, silver summary
+seeds/                     census sheet config + neighbourhood crosswalk (loaded into staging by Step 4)
+docs/                      source profile, source systems, baseline counts, bronze manifests, silver summary, Floci reference
 data/                      raw source files (gitignored)
-notebooks/                 Jupyter notebooks (mounted into spark-iceberg)
+notebooks/                 Jupyter notebooks (mounted into spark-iceberg): step3_checks, step4_checks re-check each layer by hand
 ```

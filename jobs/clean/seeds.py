@@ -1,4 +1,4 @@
-"""dbt/seeds/*.csv -> staging.neighbourhood_crosswalk + staging.census_sheet_config.
+"""seeds/*.csv -> staging.neighbourhood_crosswalk + staging.census_sheet_config.
 
 The seeds are hand-curated reference data from the Phase 0 profiling, kept in git.
 They are loaded with explicit types and normalized keys so Step 5 can join on them.
@@ -10,7 +10,9 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import IntegerType, StringType, StructField, StructType
 
-from common import SEEDS_DIR, Checks, RunContext, blank_to_null, normalize_key
+from common import SEEDS_DIR, blank_to_null
+from lib.keys import normalize_key
+from lib.pipeline import Checks, RunContext
 
 DS = "seeds"
 MATCH_TYPES = ["exact", "renamed", "merged", "unmapped"]

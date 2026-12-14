@@ -10,8 +10,9 @@ from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 from pyspark.sql.types import StringType, StructField, StructType
 
-from common import (Bronze, Checks, RunContext, blank_to_null, cast_failures,
-                    normalize_key, null_counts, with_lineage)
+from common import Bronze, blank_to_null, cast_failures, with_lineage
+from lib.keys import normalize_key
+from lib.pipeline import Checks, RunContext, null_counts
 
 DS = "listings"
 FILE = "listings.csv"
